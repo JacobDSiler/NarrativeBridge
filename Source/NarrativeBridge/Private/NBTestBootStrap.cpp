@@ -1,21 +1,20 @@
 #include "NBTestBootstrap.h"
 #include "DialoguePlayerController.h"
 #include "DialogueRunnerComponent.h"
-#include "DialoguePlayerController.h"
+#include "DialogueRunnerSubsystem.h"
 #include "DialogueUIManager.h"
 #include "Kismet/GameplayStatics.h"
 
 ANBTestBootstrap::ANBTestBootstrap()
 {
 	PrimaryActorTick.bCanEverTick = false;
-
-	RunnerComponent = CreateDefaultSubobject<UDialogueRunnerComponent>(TEXT("DialogueRunner"));
 }
 
 // This builds a simple test conversation entirely in C++
 UConversationMock* ANBTestBootstrap::CreateTestConversation() const
 {
-	UConversationMock* NewConversation = NewObject<UConversationMock>();
+	// Create conversation with this actor as outer (will be cleaned up when actor is destroyed)
+	UConversationMock* NewConversation = NewObject<UConversationMock>(const_cast<ANBTestBootstrap*>(this));
 
 	// Page
 	FNB_DialoguePage Page;
@@ -45,12 +44,24 @@ void ANBTestBootstrap::BeginPlay()
 {
 	Super::BeginPlay();
 
-	if (!RunnerComponent)
+	// Get the global DialogueRunner from the subsystem
+	UDialogueRunnerSubsystem* DialogueSubsystem = UDialogueRunnerSubsystem::Get(this);
+	if (!DialogueSubsystem)
+	{
+		UE_LOG(LogTemp, Error, TEXT("NBTestBootstrap: Could not get DialogueRunnerSubsystem"));
 		return;
+	}
 
-	// Create our mock conversation
+	// Get or create the DialogueRunner component
+	UDialogueRunnerComponent* RunnerComponent = DialogueSubsystem->GetOrCreateDialogueRunner(this);
+	if (!RunnerComponent)
+	{
+		UE_LOG(LogTemp, Error, TEXT("NBTestBootstrap: DialogueRunner component is null"));
+		return;
+	}
+
+	// Create our mock conversation for testing
 	UConversationMock* TestConversation = CreateTestConversation();
-	RunnerComponent->Conversation = TestConversation;
 
 	// Hook Runner events into the player's controller
 	if (APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0))
@@ -62,6 +73,6 @@ void ANBTestBootstrap::BeginPlay()
 		}
 	}
 
-	// Start immediately
-	RunnerComponent->StartConversation(NAME_None);
+	// Start the conversation via the subsystem (which will set the conversation internally)
+	DialogueSubsystem->StartDialogue(TestConversation, NAME_None);
 }
