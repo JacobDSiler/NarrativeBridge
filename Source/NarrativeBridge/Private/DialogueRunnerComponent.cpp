@@ -3,6 +3,128 @@
  #include "NarrativeEventSubsystem.h"
  #include "Kismet/GameplayStatics.h"
 
+// --- CONTEXT ---
+//
+// Unreal Engine 5 C++ project using NarrativeBridge dialogue system.
+//
+// I have these classes & files existing in the runtime module:
+//
+// ─ UDialogueRunnerComponent          (DialogueRunnerComponent.h / .cpp)
+//     • Runs a UConversationMock (pages, lines, choices)
+//     • Fires event delegates when a conversation starts, finishes, shows a line, etc.
+//
+// ─ ADialoguePlayerController         (DialoguePlayerController.h / .cpp)
+//     • Custom PlayerController for dialogue sequences.
+//     • Owns a UDialogueUIManager instance (created with NewObject<UDialogueUIManager>(this)).
+//     • Should receive notifications from the DialogueRunner and call ShowDialogue(Runner) / HideDialogue().
+//
+// ─ UDialogueUIManager                (DialogueUIManager.h / .cpp)
+//     • UObject wrapper for the SDialogueMenu Slate widget.
+//     • Handles creation of the UI + input‑mode switching.
+//
+// ─ ANBTestBootstrap                  (NBTestBootstrap.h / .cpp)
+//     • Spawns a DialogueRunnerComponent in BeginPlay.
+//     • Binds its events to the current ADialoguePlayerController.
+//     • Calls StartConversation(NAME_None) to begin a test dialogue.
+//
+// Currently the output log prints:
+//     "PlayerController: DialogueStarted from None"
+// meaning that the UDialogueRunnerComponent pointer passed through the event is null,
+// so the UI never appears.
+//
+// --- INSTRUCTIONS FOR COPILOT ---
+//
+// 1. In UDialogueRunnerComponent.h:
+//      • Declare dynamic multicast delegates that carry the Runner instance:
+//
+//            DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FNB_OnConversationStarted, UDialogueRunnerComponent*, Runner);
+//            DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FNB_OnConversationFinished, UDialogueRunnerComponent*, Runner);
+//
+//      • Add them as UPROPERTY(BlueprintAssignable) members of the class.
+//
+// 2. In UDialogueRunnerComponent.cpp:
+//      • At the top of StartConversation(), broadcast the non‑null Runner pointer:
+//
+//            OnConversationStarted.Broadcast(this);
+//
+//      • When the conversation ends (Current == nullptr), broadcast:
+//
+//            OnConversationFinished.Broadcast(this);
+//
+// 3. In DialoguePlayerController.h:
+//      • Add these two handler functions with matching signatures:
+//
+//            UFUNCTION()
+//            void HandleDialogueStarted(UDialogueRunnerComponent* Runner);
+//
+//            UFUNCTION()
+//            void HandleDialogueFinished(UDialogueRunnerComponent* Runner);
+//
+//      • Ensure there are already public BlueprintCallable methods:
+//
+//            void ShowDialogue(UDialogueRunnerComponent* Runner);
+//            void HideDialogue();
+//
+//      • Keep a private UPROPERTY()
+//            UDialogueUIManager* DialogueUIManager;
+//        for reuse between conversations.
+//
+// 4. In DialoguePlayerController.cpp:
+//      • Implement the handlers:
+//
+//            void ADialoguePlayerController::HandleDialogueStarted(UDialogueRunnerComponent* Runner)
+//            {
+//                UE_LOG(LogTemp, Warning, TEXT("DialoguePlayerController: DialogueStarted from %s"), *GetNameSafe(Runner));
+//                if (!DialogueUIManager)
+//                {
+//                    DialogueUIManager = NewObject<UDialogueUIManager>(this);
+//                    DialogueUIManager->Initialize(this);
+//                }
+//                if (DialogueUIManager && Runner)
+//                {
+//                    DialogueUIManager->ShowDialogue(Runner);
+//                }
+//            }
+//
+//            void ADialoguePlayerController::HandleDialogueFinished(UDialogueRunnerComponent* Runner)
+//            {
+//                UE_LOG(LogTemp, Warning, TEXT("DialoguePlayerController: DialogueFinished from %s"), *GetNameSafe(Runner));
+//                if (DialogueUIManager)
+//                {
+//                    DialogueUIManager->HideDialogue();
+//                }
+//            }
+//
+// 5. In NBTestBootstrap.cpp:
+//      • Before calling StartConversation(NAME_None), bind the delegates:
+//
+//            RunnerComponent->OnConversationStarted.AddDynamic(MPC, &ADialoguePlayerController::HandleDialogueStarted);
+//            RunnerComponent->OnConversationFinished.AddDynamic(MPC, &ADialoguePlayerController::HandleDialogueFinished);
+//
+//      • "MPC" is the ADialoguePlayerController* you get from casting
+//            Cast<ADialoguePlayerController>(UGameplayStatics::GetPlayerController(this, 0))
+//
+// 6. Do NOT introduce any singleton, static global manager, or GameState variable for dialogue.
+//    Keep everything event‑driven between the runner, the DialoguePlayerController, and the UI manager.
+//
+// 7. Add UE_LOG lines as shown to confirm the invocation chain:
+//
+//        UDialogueRunnerComponent::StartConversation()
+//            → ADialoguePlayerController::HandleDialogueStarted()
+//                  → DialogueUIManager::ShowDialogue(Runner)
+//                      → SDialogueMenu::Construct()
+//
+// --- TASK ---
+//
+// Apply all the above changes or additions so that when StartConversation()
+// is called on a UDialogueRunnerComponent,
+// the ADialoguePlayerController receives a valid non‑null Runner pointer
+// and successfully calls ShowDialogue(Runner), causing the dialogue UI to appear.
+//
+// Do not add singletons, replication code, or client/server GameState logic here;
+// the concern is strictly local UI interaction.
+
+
  static UNarrativeStateSubsystem* NB_GetState(const UObject* WorldCtx){
     if (const UGameInstance* GI = UGameplayStatics::GetGameInstance(WorldCtx))
         return GI->GetSubsystem<UNarrativeStateSubsystem>();
