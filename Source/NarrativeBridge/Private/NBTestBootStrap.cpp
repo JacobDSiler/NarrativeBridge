@@ -1,15 +1,13 @@
 #include "NBTestBootstrap.h"
 #include "DialoguePlayerController.h"
 #include "DialogueRunnerComponent.h"
-#include "DialoguePlayerController.h"
+#include "DialogueRunnerSubsystem.h"
 #include "DialogueUIManager.h"
 #include "Kismet/GameplayStatics.h"
 
 ANBTestBootstrap::ANBTestBootstrap()
 {
 	PrimaryActorTick.bCanEverTick = false;
-
-	RunnerComponent = CreateDefaultSubobject<UDialogueRunnerComponent>(TEXT("DialogueRunner"));
 }
 
 // This builds a simple test conversation entirely in C++
@@ -45,12 +43,23 @@ void ANBTestBootstrap::BeginPlay()
 {
 	Super::BeginPlay();
 
-	if (!RunnerComponent)
+	// Get the global DialogueRunner from the subsystem
+	UDialogueRunnerSubsystem* DialogueSubsystem = UDialogueRunnerSubsystem::Get(this);
+	if (!DialogueSubsystem)
+	{
+		UE_LOG(LogTemp, Error, TEXT("NBTestBootstrap: Could not get DialogueRunnerSubsystem"));
 		return;
+	}
+
+	UDialogueRunnerComponent* RunnerComponent = DialogueSubsystem->GetDialogueRunner();
+	if (!RunnerComponent)
+	{
+		UE_LOG(LogTemp, Error, TEXT("NBTestBootstrap: DialogueRunner component is null"));
+		return;
+	}
 
 	// Create our mock conversation
 	UConversationMock* TestConversation = CreateTestConversation();
-	RunnerComponent->Conversation = TestConversation;
 
 	// Hook Runner events into the player's controller
 	if (APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0))
@@ -62,6 +71,6 @@ void ANBTestBootstrap::BeginPlay()
 		}
 	}
 
-	// Start immediately
-	RunnerComponent->StartConversation(NAME_None);
+	// Start the conversation via the subsystem
+	DialogueSubsystem->StartDialogue(TestConversation, NAME_None);
 }
