@@ -41,9 +41,21 @@ public:
 	static UDialogueRunnerSubsystem* Get(const UObject* WorldContextObject);
 
 	/**
-	 * Get the DialogueRunnerComponent managed by this subsystem.
+	 * Get or create the DialogueRunnerComponent managed by this subsystem.
+	 * Creates it lazily on first access if it doesn't exist.
 	 * 
+	 * @param WorldContextObject Any UObject to get world context from (e.g., Actor, ActorComponent)
 	 * @return The DialogueRunnerComponent instance
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Dialogue", meta = (WorldContext = "WorldContextObject"))
+	UDialogueRunnerComponent* GetOrCreateDialogueRunner(const UObject* WorldContextObject);
+
+	/**
+	 * Get the DialogueRunnerComponent if it already exists.
+	 * Does not create it if it doesn't exist - returns nullptr in that case.
+	 * Use GetOrCreateDialogueRunner if you want to ensure it exists.
+	 * 
+	 * @return The DialogueRunnerComponent instance, or nullptr if not yet created
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category = "Dialogue")
 	UDialogueRunnerComponent* GetDialogueRunner() const { return DialogueRunner; }

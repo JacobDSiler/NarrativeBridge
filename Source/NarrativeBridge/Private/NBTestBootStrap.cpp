@@ -13,7 +13,8 @@ ANBTestBootstrap::ANBTestBootstrap()
 // This builds a simple test conversation entirely in C++
 UConversationMock* ANBTestBootstrap::CreateTestConversation() const
 {
-	UConversationMock* NewConversation = NewObject<UConversationMock>();
+	// Create conversation with proper outer to avoid GC issues
+	UConversationMock* NewConversation = NewObject<UConversationMock>(GetTransientPackage());
 
 	// Page
 	FNB_DialoguePage Page;
@@ -51,7 +52,8 @@ void ANBTestBootstrap::BeginPlay()
 		return;
 	}
 
-	UDialogueRunnerComponent* RunnerComponent = DialogueSubsystem->GetDialogueRunner();
+	// Get or create the DialogueRunner component
+	UDialogueRunnerComponent* RunnerComponent = DialogueSubsystem->GetOrCreateDialogueRunner(this);
 	if (!RunnerComponent)
 	{
 		UE_LOG(LogTemp, Error, TEXT("NBTestBootstrap: DialogueRunner component is null"));
