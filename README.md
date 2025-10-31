@@ -47,8 +47,9 @@ void AMyActor::SetupDialogue()
         return;
     }
 
-    // Get the DialogueRunner component to bind to its events
-    UDialogueRunnerComponent* Runner = DialogueSubsystem->GetDialogueRunner();
+    // Get or create the DialogueRunner component to bind to its events
+    // Use GetOrCreateDialogueRunner to ensure it exists
+    UDialogueRunnerComponent* Runner = DialogueSubsystem->GetOrCreateDialogueRunner(this);
     if (Runner)
     {
         // Bind to dialogue events
@@ -109,11 +110,13 @@ void AMyActor::CheckDialogueState()
 #### Binding to Events
 
 ```
-[Self] -> Get DialogueRunner Subsystem -> Get Dialogue Runner -> [Bind Event to On Line]
-                                                                  [Bind Event to On Choices]
-                                                                  [Bind Event to On Conversation Started]
-                                                                  [Bind Event to On Conversation Finished]
+[Self] -> Get DialogueRunner Subsystem -> Get Or Create Dialogue Runner -> [Bind Event to On Line]
+                                          [WorldContext: Self]              [Bind Event to On Choices]
+                                                                            [Bind Event to On Conversation Started]
+                                                                            [Bind Event to On Conversation Finished]
 ```
+
+Note: Use "Get Or Create Dialogue Runner" instead of "Get Dialogue Runner" when binding events to ensure the component exists.
 
 #### Checking If Dialogue Is Active
 

@@ -34,12 +34,17 @@ void UDialogueRunnerSubsystem::Deinitialize()
 	{
 		DialogueRunner->OnConversationStarted.RemoveDynamic(this, &UDialogueRunnerSubsystem::OnConversationStarted);
 		DialogueRunner->OnConversationFinished.RemoveDynamic(this, &UDialogueRunnerSubsystem::OnConversationFinished);
-		DialogueRunner->UnregisterComponent();
+		
+		// Only unregister if still registered
+		if (DialogueRunner->IsRegistered())
+		{
+			DialogueRunner->UnregisterComponent();
+		}
 		DialogueRunner = nullptr;
 	}
 
 	// Cleanup the actor that owns the component
-	if (RunnerActor)
+	if (RunnerActor && IsValid(RunnerActor))
 	{
 		RunnerActor->Destroy();
 		RunnerActor = nullptr;
@@ -50,6 +55,9 @@ void UDialogueRunnerSubsystem::Deinitialize()
 
 UDialogueRunnerComponent* UDialogueRunnerSubsystem::GetOrCreateDialogueRunner(const UObject* WorldContextObject)
 {
+	// Thread safety: This should only be called from the game thread
+	check(IsInGameThread());
+	
 	if (DialogueRunner && DialogueRunner->IsValidLowLevel())
 	{
 		return DialogueRunner;

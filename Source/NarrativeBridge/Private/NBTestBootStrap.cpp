@@ -13,8 +13,8 @@ ANBTestBootstrap::ANBTestBootstrap()
 // This builds a simple test conversation entirely in C++
 UConversationMock* ANBTestBootstrap::CreateTestConversation() const
 {
-	// Create conversation with proper outer to avoid GC issues
-	UConversationMock* NewConversation = NewObject<UConversationMock>(GetTransientPackage());
+	// Create conversation with this actor as outer (will be cleaned up when actor is destroyed)
+	UConversationMock* NewConversation = NewObject<UConversationMock>(const_cast<ANBTestBootstrap*>(this));
 
 	// Page
 	FNB_DialoguePage Page;
