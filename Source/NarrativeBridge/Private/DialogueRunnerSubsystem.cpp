@@ -34,7 +34,15 @@ void UDialogueRunnerSubsystem::Deinitialize()
 	{
 		DialogueRunner->OnConversationStarted.RemoveDynamic(this, &UDialogueRunnerSubsystem::OnConversationStarted);
 		DialogueRunner->OnConversationFinished.RemoveDynamic(this, &UDialogueRunnerSubsystem::OnConversationFinished);
+		DialogueRunner->UnregisterComponent();
 		DialogueRunner = nullptr;
+	}
+
+	// Cleanup the actor that owns the component
+	if (RunnerActor)
+	{
+		RunnerActor->Destroy();
+		RunnerActor = nullptr;
 	}
 
 	Super::Deinitialize();
@@ -75,7 +83,7 @@ UDialogueRunnerComponent* UDialogueRunnerSubsystem::GetOrCreateDialogueRunner(co
 	SpawnParams.Name = FName(TEXT("GlobalDialogueRunnerActor"));
 	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
-	AActor* RunnerActor = World->SpawnActor<AActor>(AActor::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+	RunnerActor = World->SpawnActor<AActor>(AActor::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
 	
 	if (RunnerActor)
 	{
@@ -86,13 +94,23 @@ UDialogueRunnerComponent* UDialogueRunnerSubsystem::GetOrCreateDialogueRunner(co
 		
 		if (DialogueRunner)
 		{
+			// Register the component - this should succeed as the component has a valid owner
 			DialogueRunner->RegisterComponent();
 			
-			// Bind to lifecycle events to track state
-			DialogueRunner->OnConversationStarted.AddDynamic(this, &UDialogueRunnerSubsystem::OnConversationStarted);
-			DialogueRunner->OnConversationFinished.AddDynamic(this, &UDialogueRunnerSubsystem::OnConversationFinished);
+			// Verify the component was registered successfully
+			if (DialogueRunner->IsRegistered())
+			{
+				// Bind to lifecycle events to track state
+				DialogueRunner->OnConversationStarted.AddDynamic(this, &UDialogueRunnerSubsystem::OnConversationStarted);
+				DialogueRunner->OnConversationFinished.AddDynamic(this, &UDialogueRunnerSubsystem::OnConversationFinished);
 
-			UE_LOG(LogTemp, Log, TEXT("DialogueRunnerSubsystem: Created global DialogueRunner instance"));
+				UE_LOG(LogTemp, Log, TEXT("DialogueRunnerSubsystem: Created global DialogueRunner instance"));
+			}
+			else
+			{
+				UE_LOG(LogTemp, Error, TEXT("DialogueRunnerSubsystem: Failed to register DialogueRunner component"));
+				DialogueRunner = nullptr;
+			}
 		}
 		else
 		{
@@ -109,7 +127,9 @@ UDialogueRunnerComponent* UDialogueRunnerSubsystem::GetOrCreateDialogueRunner(co
 
 void UDialogueRunnerSubsystem::StartDialogue(UConversationMock* Conversation, FName StartPageId)
 {
-	UDialogueRunnerComponent* Runner = GetOrCreateDialogueRunner(this);
+	// Get world from game instance for proper context
+	UGameInstance* GameInstance = GetGameInstance();
+	UDialogueRunnerComponent* Runner = GetOrCreateDialogueRunner(GameInstance);
 	
 	if (!Runner)
 	{

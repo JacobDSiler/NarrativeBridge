@@ -95,6 +95,10 @@ private:
 	UPROPERTY()
 	TObjectPtr<UDialogueRunnerComponent> DialogueRunner;
 
+	/** The actor that owns the DialogueRunnerComponent */
+	UPROPERTY()
+	TObjectPtr<AActor> RunnerActor;
+
 	/** Track if a conversation is currently active */
 	bool bIsDialogueActive = false;
 
