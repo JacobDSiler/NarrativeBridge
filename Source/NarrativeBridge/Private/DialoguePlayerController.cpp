@@ -1,24 +1,39 @@
 #include "DialoguePlayerController.h"
 #include "DialogueUIManager.h"
-#include "DialogueRunnerComponent.h"
+#include "UObject/NameTypes.h"
+#include "Engine/World.h"
 
-ADialoguePlayerController::ADialoguePlayerController()
+void ADialoguePlayerController::HandleDialogueStarted(UDialogueRunnerComponent* Runner)
 {
-	// optional setup here
-}
-
-void ADialoguePlayerController::ShowDialogue(UDialogueRunnerComponent* NewRunner)
-{
+	UE_LOG(LogTemp, Warning, TEXT("DialoguePlayerController: DialogueStarted from %s"), *GetNameSafe(Runner));
 	if (!DialogueUIManager)
 	{
 		DialogueUIManager = NewObject<UDialogueUIManager>(this);
-		DialogueUIManager->Initialize(this); // pass ourselves so manager can handle input
+		if (DialogueUIManager)
+		{
+			DialogueUIManager->Initialize(this);
+		}
 	}
+	if (DialogueUIManager && Runner)
+	{
+		DialogueUIManager->ShowDialogue(Runner);
+	}
+}
 
+void ADialoguePlayerController::HandleDialogueFinished(UDialogueRunnerComponent* Runner)
+{
+	UE_LOG(LogTemp, Warning, TEXT("DialoguePlayerController: DialogueFinished from %s"), *GetNameSafe(Runner));
 	if (DialogueUIManager)
 	{
-		DialogueUIManager->ShowDialogue(GetDialogueRunner());
+		DialogueUIManager->HideDialogue();
+		// optionally keep DialogueUIManager for reuse or null it out if desired
 	}
+}
+
+void ADialoguePlayerController::ShowDialogue(UDialogueRunnerComponent* Runner)
+{
+	// If you already have ShowDialogue implementation, ensure it accepts the Runner pointer
+	HandleDialogueStarted(Runner);
 }
 
 void ADialoguePlayerController::HideDialogue()
@@ -27,24 +42,4 @@ void ADialoguePlayerController::HideDialogue()
 	{
 		DialogueUIManager->HideDialogue();
 	}
-}
-
-void ADialoguePlayerController::HandleDialogueStarted()
-{
-	UE_LOG(LogTemp, Warning, TEXT("PlayerController: DialogueStarted from %s"), *GetNameSafe(Runner));
-
-	if (!DialogueUIManager)
-	{
-		DialogueUIManager = NewObject<UDialogueUIManager>(this);
-		DialogueUIManager->Initialize(this);
-	}
-	
-	ShowDialogue(GetDialogueRunner());
-}
-
-void ADialoguePlayerController::HandleDialogueFinished()
-{
-	UE_LOG(LogTemp, Warning, TEXT("PlayerController: DialogueFinished from %s"), *GetNameSafe(Runner));
-	
-	HideDialogue();
 }
