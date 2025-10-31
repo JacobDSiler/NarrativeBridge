@@ -60,7 +60,7 @@ void ANBTestBootstrap::BeginPlay()
 		return;
 	}
 
-	// Create our mock conversation
+	// Create our mock conversation for testing
 	UConversationMock* TestConversation = CreateTestConversation();
 
 	// Hook Runner events into the player's controller
@@ -73,6 +73,6 @@ void ANBTestBootstrap::BeginPlay()
 		}
 	}
 
-	// Start the conversation via the subsystem
+	// Start the conversation via the subsystem (which will set the conversation internally)
 	DialogueSubsystem->StartDialogue(TestConversation, NAME_None);
 }

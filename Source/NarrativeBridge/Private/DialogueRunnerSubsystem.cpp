@@ -58,7 +58,7 @@ UDialogueRunnerComponent* UDialogueRunnerSubsystem::GetOrCreateDialogueRunner(co
 	// Thread safety: This should only be called from the game thread
 	check(IsInGameThread());
 	
-	if (DialogueRunner && DialogueRunner->IsValidLowLevel())
+	if (IsValid(DialogueRunner))
 	{
 		return DialogueRunner;
 	}
@@ -95,7 +95,9 @@ UDialogueRunnerComponent* UDialogueRunnerSubsystem::GetOrCreateDialogueRunner(co
 	
 	if (RunnerActor)
 	{
+#if WITH_EDITOR
 		RunnerActor->SetActorLabel(TEXT("GlobalDialogueRunner"));
+#endif
 		
 		// Create and attach the DialogueRunnerComponent
 		DialogueRunner = NewObject<UDialogueRunnerComponent>(RunnerActor, UDialogueRunnerComponent::StaticClass(), TEXT("DialogueRunnerComponent"));
