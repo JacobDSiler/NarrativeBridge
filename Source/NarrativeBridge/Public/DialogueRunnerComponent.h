@@ -65,9 +65,9 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FNB_OnLine, const FNB_DialogueLine&,
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FNB_OnChoices, const TArray<FNB_DialogueChoice>&, Choices);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FNB_OnTag, FName, Key, const FString&, Value);
 
-// New: start/finish hooks
-DECLARE_DYNAMIC_MULTICAST_DELEGATE(FNB_OnConversationStarted);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE(FNB_OnConversationFinished);
+// New: start/finish hooks - carry the Runner instance
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FNB_OnConversationStarted, UDialogueRunnerComponent*, Runner);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FNB_OnConversationFinished, UDialogueRunnerComponent*, Runner);
 
 UCLASS(ClassGroup = (Narrative), meta = (BlueprintSpawnableComponent))
 class NARRATIVEBRIDGE_API UDialogueRunnerComponent : public UActorComponent
@@ -91,7 +91,7 @@ public:
 	UPROPERTY(BlueprintAssignable) FNB_OnChoices OnChoices;
 	UPROPERTY(BlueprintAssignable) FNB_OnTag OnTag;
 
-	// new hooks
+	// new hooks with Runner parameter
 	UPROPERTY(BlueprintAssignable) FNB_OnConversationStarted OnConversationStarted;
 	UPROPERTY(BlueprintAssignable) FNB_OnConversationFinished OnConversationFinished;
 

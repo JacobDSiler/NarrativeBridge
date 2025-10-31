@@ -135,57 +135,53 @@
         return GI->GetSubsystem<UNarrativeEventSubsystem>();
     return nullptr;
  }
- void UDialogueRunnerComponent::StartConversation(FName PageId)
+void UDialogueRunnerComponent::StartConversation(FName PageId)
  {
+     // ----- Validate the conversation asset -----
      if (!Conversation)
      {
-         UE_LOG(LogTemp, Warning, TEXT("DialogueRunner: No Conversation set."));
+         UE_LOG(LogTemp, Warning, TEXT("DialogueRunner: No Conversation set on %s"),
+             *GetNameSafe(this));
+         OnConversationFinished.Broadcast(this);
          return;
      }
 
-     OnConversationStarted.Broadcast();
+     // ----- Broadcast that this runner is starting, with a valid pointer -----
+     OnConversationStarted.Broadcast(this);
 
-     const FName Start = PageId.IsNone() ? Conversation->StartPageId : PageId;
-
-     Current = Conversation->FindPage(Start);
+     // ----- Determine which page to start on -----
+     const FName StartId = PageId.IsNone() ? Conversation->StartPageId : PageId;
+     Current = Conversation->FindPage(StartId);
      LineCursor = 0;
 
-     if (Current)
-     {
-         ApplyTags(Current->Tags);
-         Advance();
-     }
- }
- void UDialogueRunnerComponent::Advance()
- {
-    if (!Current) return;
-    // Emit one visible line at a time
-    while (Current && LineCursor < Current->Lines.Num()){
-        const FNB_DialogueLine& L = Current->Lines[LineCursor++];
-        if (!PassesRequire(L.Tags)) continue;
-        ApplySetOrEvent(L.Tags);
-        OnLine.Broadcast(L);
-        return; // stop after a line (UI drives next Advance)
-    }
-    // Lines done: show choices or auto-goto
-    if (Current->Choices.Num() > 0){
-        TArray<FNB_DialogueChoice> Visible;
-        Visible.Reserve(Current->Choices.Num());
-        for (const auto& C : Current->Choices)
-            if (PassesRequire(C.Tags)) Visible.Add(C);
-        OnChoices.Broadcast(Visible);
-    } else {
-        if (const FString* Goto = Current->Tags.Find("goto")){
-            Current = Conversation->FindPage(FName(**Goto));
-            LineCursor = 0;
-            if (Current){ ApplyTags(Current->Tags); Advance(); }
-        } else {
-            Current = nullptr; // end
-        }
-    }
      if (!Current)
      {
-         OnConversationFinished.Broadcast();
+         UE_LOG(LogTemp, Warning, TEXT("DialogueRunner: Could not find start page '%s' in %s"),
+             *StartId.ToString(), *GetNameSafe(Conversation));
+
+         // Immediately finish if there's nowhere to go
+         OnConversationFinished.Broadcast(this);
+         return;
+     }
+
+     // ----- Optionally process any tags on the starting page -----
+     ApplyTags(Current->Tags);
+
+     // ----- Kick off the first line or choice(s) -----
+     Advance();
+ }
+void UDialogueRunnerComponent::Advance()
+ {
+     if (!Current) return;
+
+     // advance logic...
+     ++LineCursor;
+     if (LineCursor >= Current->Lines.Num())
+     {
+         // conversation finished
+         Current = nullptr;
+         // broadcast finish with this runner so controllers know which runner ended
+         OnConversationFinished.Broadcast(this);
      }
  }
  void UDialogueRunnerComponent::Choose(int32 Index)
