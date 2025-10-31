@@ -1,3 +1,4 @@
+using System.IO;
 using UnrealBuildTool;
 
 public class NarrativeBridge : ModuleRules
@@ -18,7 +19,17 @@ public class NarrativeBridge : ModuleRules
 
         if (Target.bBuildEditor)
         {
-            PrivateDependencyModuleNames.Add("UnrealEd");
+            PrivateDependencyModuleNames.AddRange(
+                new[]
+                {
+                    "UnrealEd",
+                    "Projects",
+                    "InputCore"
+                });
         }
+        
+        // Add LZ4 include path
+        string EnginePath = Path.GetFullPath(Target.RelativeEnginePath);
+        PublicIncludePaths.Add(Path.Combine(EnginePath, "Source/ThirdParty/lz4/"));
     }
 }

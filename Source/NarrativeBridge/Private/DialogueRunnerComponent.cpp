@@ -2,6 +2,7 @@
  #include "NarrativeStateSubsystem.h"
  #include "NarrativeEventSubsystem.h"
  #include "Kismet/GameplayStatics.h"
+
  static UNarrativeStateSubsystem* NB_GetState(const UObject* WorldCtx){
     if (const UGameInstance* GI = UGameplayStatics::GetGameInstance(WorldCtx))
         return GI->GetSubsystem<UNarrativeStateSubsystem>();
@@ -14,11 +15,24 @@
  }
  void UDialogueRunnerComponent::StartConversation(FName PageId)
  {
-    if (!Conversation) { UE_LOG(LogTemp, Warning, TEXT("DialogueRunner: No Conversation set.")); return; }
-    const FName Start = PageId.IsNone() ? Conversation->StartPageId : PageId;
-    Current = Conversation->FindPage(Start);
-    LineCursor = 0;
-    if (Current){ ApplyTags(Current->Tags); Advance(); }
+     if (!Conversation)
+     {
+         UE_LOG(LogTemp, Warning, TEXT("DialogueRunner: No Conversation set."));
+         return;
+     }
+
+     OnConversationStarted.Broadcast();
+
+     const FName Start = PageId.IsNone() ? Conversation->StartPageId : PageId;
+
+     Current = Conversation->FindPage(Start);
+     LineCursor = 0;
+
+     if (Current)
+     {
+         ApplyTags(Current->Tags);
+         Advance();
+     }
  }
  void UDialogueRunnerComponent::Advance()
  {
@@ -47,6 +61,10 @@
             Current = nullptr; // end
         }
     }
+     if (!Current)
+     {
+         OnConversationFinished.Broadcast();
+     }
  }
  void UDialogueRunnerComponent::Choose(int32 Index)
  {

@@ -1,12 +1,11 @@
 #pragma once
 #include "CoreMinimal.h"
-#include "Dialogue.h"
+#include "NarrativeBridge.h"
 #include "Runtime/Core/Public/Containers/Array.h"
 #include "Runtime/Core/Public/Internationalization/Text.h"
 #include "Runtime/Core/Public/UObject/WeakObjectPtrTemplates.h"
 #include "Runtime/SlateCore/Public/Widgets/DeclarativeSyntaxSupport.h"
 #include "Runtime/SlateCore/Public/Widgets/SCompoundWidget.h"
-#include "Runtime/TraceLog/standalone_prologue.h"
 #include "Widgets/SCompoundWidget.h"
 
 class UDialogueRunnerComponent;

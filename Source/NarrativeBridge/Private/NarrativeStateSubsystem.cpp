@@ -1,4 +1,6 @@
  #include "NarrativeStateSubsystem.h"
+
+#include "DialogueRunnerComponent.h"
 #include "GameplayTagsManager.h"
 static FString TrimWS(FString S){ S.TrimStartAndEndInline(); return S; }
 bool UNarrativeStateSubsystem::EvaluateSimple(const FString& Expr) const
