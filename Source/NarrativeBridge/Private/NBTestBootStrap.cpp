@@ -1,5 +1,4 @@
 #include "NBTestBootstrap.h"
-#include "DialoguePlayerController.h"
 #include "DialogueRunnerComponent.h"
 #include "DialoguePlayerController.h"
 #include "DialogueUIManager.h"
@@ -8,32 +7,27 @@
 ANBTestBootstrap::ANBTestBootstrap()
 {
 	PrimaryActorTick.bCanEverTick = false;
-
 	RunnerComponent = CreateDefaultSubobject<UDialogueRunnerComponent>(TEXT("DialogueRunner"));
 }
 
-// This builds a simple test conversation entirely in C++
+// Builds a simple in‑memory conversation
 UConversationMock* ANBTestBootstrap::CreateTestConversation() const
 {
 	UConversationMock* NewConversation = NewObject<UConversationMock>();
 
-	// Page
 	FNB_DialoguePage Page;
 	Page.PageId = FName("Start");
 
-	// Single line of text
-	FNB_DialogueLine Line;
-	Line.Speaker = FName("Guide");
-	Line.Text = FText::FromString(TEXT("Welcome to NarrativeBridge — if you can read this, your dialogue system works!"));
-	Page.Lines.Add(Line);
+	FNB_DialogueLine Line1;
+	Line1.Speaker = FName("Guide");
+	Line1.Text = FText::FromString(TEXT("Welcome to NarrativeBridge — if you can read this, your dialogue system works!"));
+	Page.Lines.Add(Line1);
 
-	// You could add a second line/choice if desired:
 	FNB_DialogueLine Line2;
 	Line2.Speaker = FName("Guide");
 	Line2.Text = FText::FromString(TEXT("This conversation will now end."));
 	Page.Lines.Add(Line2);
 
-	// Tag to tell runner to stop
 	Page.Tags.Add("end", "true");
 
 	NewConversation->StartPageId = FName("Start");
@@ -48,11 +42,19 @@ void ANBTestBootstrap::BeginPlay()
 	if (!RunnerComponent)
 		return;
 
-	// Create our mock conversation
-	UConversationMock* TestConversation = CreateTestConversation();
-	RunnerComponent->Conversation = TestConversation;
+	// ▶️ Automatically use the test only if no asset is assigned
+	if (RunnerComponent->Conversation == nullptr)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("NBTestBootstrap: No Conversation assigned, creating default in‑memory test conversation."));
+		RunnerComponent->Conversation = CreateTestConversation();
+	}
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("NBTestBootstrap: Using assigned conversation asset %s"),
+			   *GetNameSafe(RunnerComponent->Conversation));
+	}
 
-	// Hook Runner events into the player's controller
+	// Hook runner events to the player's controller
 	if (APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0))
 	{
 		if (ADialoguePlayerController* MPC = Cast<ADialoguePlayerController>(PC))

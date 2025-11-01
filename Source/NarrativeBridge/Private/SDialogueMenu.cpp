@@ -23,7 +23,7 @@ void SDialogueMenu::Construct(const FArguments& InArgs)
 			[
 				SAssignNew(SpeakerTextWidget, STextBlock)
 				.Text_Lambda([this]() { return SpeakerText; })
-				.Font(FSlateFontInfo("Verdana", 16))
+				.Font(FSlateFontInfo(FCoreStyle::GetDefaultFont(), 16))
 			]
 
 			// Line
@@ -32,7 +32,7 @@ void SDialogueMenu::Construct(const FArguments& InArgs)
 				SAssignNew(LineTextWidget, STextBlock)
 				.Text_Lambda([this]() { return LineText; })
 				.AutoWrapText(true)
-				.Font(FSlateFontInfo("Verdana", 14))
+				.Font(FSlateFontInfo(FCoreStyle::GetDefaultFont(), 16))
 			]
 
 			// Choices
@@ -61,13 +61,25 @@ void SDialogueMenu::Construct(const FArguments& InArgs)
 
 void SDialogueMenu::BindToRunner(UDialogueRunnerComponent* InRunner)
 {
-	Runner = InRunner;
-	if (!Runner.IsValid()) return;
+	if (!InRunner)
+	{
+		UE_LOG(LogTemp, Error, TEXT("SDialogueMenu::BindToRunner called with nullptr Runner"));
+		return;
+	}
 
-	// Bind to dynamic multicast delegates via AddUObject
-	Runner->OnLine.AddDynamic(this, &SDialogueMenu::HandleOnLine);
-	Runner->OnChoices.AddDynamic(this, &SDialogueMenu::HandleOnChoices);
-	Runner->OnTag.AddDynamic(this, &SDialogueMenu::HandleOnTag);
+	Runner = InRunner;
+	if (!Runner.IsValid())
+	{
+		UE_LOG(LogTemp, Error, TEXT("SDialogueMenu::BindToRunner – Runner invalid"));
+		return;
+	}
+
+	// ✅ Bind to native delegates, not dynamic ones
+	Runner->OnLineNative.AddRaw(this, &SDialogueMenu::HandleOnLine);
+	Runner->OnChoicesNative.AddRaw(this, &SDialogueMenu::HandleOnChoices);
+	Runner->OnTagNative.AddRaw(this, &SDialogueMenu::HandleOnTag);
+
+	UE_LOG(LogTemp, Warning, TEXT("SDialogueMenu bound to runner %s"), *Runner->GetName());
 }
 
 void SDialogueMenu::SetMenuVisible(bool bVisible)

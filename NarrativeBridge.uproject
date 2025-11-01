@@ -4,11 +4,8 @@
 	"Category": "",
 	"Description": "",
 	"Modules": [
-		{
-			"Name": "NarrativeBridge",
-			"Type": "Runtime",
-			"LoadingPhase": "Default"
-		}
+		{ "Name": "NarrativeBridge",      "Type": "Runtime" },
+		{ "Name": "NarrativeBridgeEditor","Type": "Editor"  }
 	],
 	"Plugins": [
 		{

@@ -25,15 +25,19 @@ public:
 	/** Show/Hide */
 	void SetMenuVisible(bool bVisible);
 
+	
+	// Runner event handlers
+	void HandleOnLine(const struct FNB_DialogueLine& Line);
+	
+	void HandleOnChoices(const TArray<struct FNB_DialogueChoice>& Choices);
+	
+	void HandleOnTag(FName Key, const FString& Value);
+
 private:
 	// UI helpers
 	void RebuildChoices();
 	FReply OnNextClicked();
 
-	// Runner event handlers
-	void HandleOnLine(const struct FNB_DialogueLine& Line);
-	void HandleOnChoices(const TArray<struct FNB_DialogueChoice>& Choices);
-	void HandleOnTag(FName Key, const FString& Value);
 
 private:
 	// Weak ref to the runner we listen to
