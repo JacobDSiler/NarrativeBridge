@@ -2,23 +2,40 @@
 #include "DialogueUIManager.h"
 #include "DialogueRunnerComponent.h"
 
-ADialoguePlayerController::ADialoguePlayerController()
+void ADialoguePlayerController::HandleDialogueStarted(UDialogueRunnerComponent* Runner)
 {
-	// optional setup here
-}
+	UE_LOG(LogTemp, Warning, TEXT("DialoguePlayerController: DialogueStarted from %s"), *GetNameSafe(Runner));
 
-void ADialoguePlayerController::ShowDialogue(UDialogueRunnerComponent* NewRunner)
-{
 	if (!DialogueUIManager)
 	{
 		DialogueUIManager = NewObject<UDialogueUIManager>(this);
-		DialogueUIManager->Initialize(this); // pass ourselves so manager can handle input
+		if (DialogueUIManager)
+			DialogueUIManager->Initialize(this);
 	}
+
+	if (DialogueUIManager && Runner)
+	{
+		DialogueUIManager->ShowDialogue(Runner);
+	}
+	else
+	{
+		UE_LOG(LogTemp, Error, TEXT("DialoguePlayerController: Missing UI Manager or invalid Runner."));
+	}
+}
+
+void ADialoguePlayerController::HandleDialogueFinished(UDialogueRunnerComponent* Runner)
+{
+	UE_LOG(LogTemp, Warning, TEXT("DialoguePlayerController: DialogueFinished from %s"), *GetNameSafe(Runner));
 
 	if (DialogueUIManager)
 	{
-		DialogueUIManager->ShowDialogue(GetDialogueRunner());
+		DialogueUIManager->HideDialogue();
 	}
+}
+
+void ADialoguePlayerController::ShowDialogue(UDialogueRunnerComponent* Runner)
+{
+	HandleDialogueStarted(Runner);
 }
 
 void ADialoguePlayerController::HideDialogue()
@@ -27,24 +44,4 @@ void ADialoguePlayerController::HideDialogue()
 	{
 		DialogueUIManager->HideDialogue();
 	}
-}
-
-void ADialoguePlayerController::HandleDialogueStarted()
-{
-	UE_LOG(LogTemp, Warning, TEXT("PlayerController: DialogueStarted from %s"), *GetNameSafe(Runner));
-
-	if (!DialogueUIManager)
-	{
-		DialogueUIManager = NewObject<UDialogueUIManager>(this);
-		DialogueUIManager->Initialize(this);
-	}
-	
-	ShowDialogue(GetDialogueRunner());
-}
-
-void ADialoguePlayerController::HandleDialogueFinished()
-{
-	UE_LOG(LogTemp, Warning, TEXT("PlayerController: DialogueFinished from %s"), *GetNameSafe(Runner));
-	
-	HideDialogue();
 }

@@ -1,0 +1,18 @@
+// InkImporterFactory.h
+#pragma once
+#include "Factories/Factory.h"
+#include "InkImporterFactory.generated.h"
+
+UCLASS()
+class NARRATIVEBRIDGEEDITOR_API UInkImporterFactory : public UFactory
+{
+	GENERATED_BODY()
+public:
+	UInkImporterFactory();
+
+	virtual bool FactoryCanImport(const FString& Filename) override;
+	virtual UObject* FactoryCreateFile(
+		UClass* InClass, UObject* InParent, FName InName,
+		EObjectFlags Flags, const FString& Filename,
+		const TCHAR* Parms, FFeedbackContext* Warn, bool& bOutCanceled) override;
+};

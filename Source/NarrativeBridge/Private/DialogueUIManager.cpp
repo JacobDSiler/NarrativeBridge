@@ -11,7 +11,15 @@ void UDialogueUIManager::Initialize(APlayerController* InPlayerController)
 
 void UDialogueUIManager::ShowDialogue(UDialogueRunnerComponent* Runner)
 {
-	if (!Runner) return;
+
+	UE_LOG(LogTemp, Warning, TEXT("[DialogueUIManager] ShowDialogue called with runner %s"),
+		   *GetNameSafe(Runner));
+	
+	if (!Runner)
+	{
+		UE_LOG(LogTemp, Error, TEXT("UDialogueUIManager::ShowDialogue received nullptr Runner."));
+		return;
+	}
 
 	if (GEngine && GEngine->GameViewport)
 	{
