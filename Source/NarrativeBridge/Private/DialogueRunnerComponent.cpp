@@ -1,6 +1,7 @@
 #include "DialogueRunnerComponent.h"
 #include "NarrativeStateSubsystem.h"
 #include "NarrativeEventSubsystem.h"
+#include "NarrativeStateStore.h"
 #include "Kismet/GameplayStatics.h"
 
 // Helper accessors
@@ -58,24 +59,49 @@ void UDialogueRunnerComponent::Advance()
 		return;
 	}
 
-	if (LineCursor < Current->Lines.Num())
+	const int32 NumLines = Current->Lines.Num();
+
+	// ------------------------------------------------------------------
+	// 1. Still have lines left to display
+	// ------------------------------------------------------------------
+	if (LineCursor < NumLines)
 	{
 		const FNB_DialogueLine& Line = Current->Lines[LineCursor++];
-		OnLine.Broadcast(Line);        // Blueprint
-		OnLineNative.Broadcast(Line);  // Slate/native
+
+		// If this is the *last* line AND there are choices, display both line + choices together
+		if (LineCursor == NumLines && Current->Choices.Num() > 0)
+		{
+			OnLine.Broadcast(Line);
+			OnLineNative.Broadcast(Line);
+
+			// Emit choices right after the line instead of waiting for another Advance()
+			OnChoices.Broadcast(Current->Choices);
+			OnChoicesNative.Broadcast(Current->Choices);
+			return;
+		}
+
+		// Normal single line
+		OnLine.Broadcast(Line);
+		OnLineNative.Broadcast(Line);
 		return;
 	}
 
+	// ------------------------------------------------------------------
+	// 2. No more lines left – now handle choices or finish
+	// ------------------------------------------------------------------
 	if (Current->Choices.Num() > 0)
 	{
+		// Only emit choices if we haven't already
 		OnChoices.Broadcast(Current->Choices);
 		OnChoicesNative.Broadcast(Current->Choices);
+		return;
 	}
-	else
-	{
-		Current = nullptr;
-		OnConversationFinished.Broadcast(this);
-	}
+
+	// ------------------------------------------------------------------
+	// 3. No lines, no choices -> end conversation
+	// ------------------------------------------------------------------
+	Current = nullptr;
+	OnConversationFinished.Broadcast(this);
 }
 
 // -----------------------------------------------------------------------------
@@ -115,58 +141,34 @@ void UDialogueRunnerComponent::Choose(int32 Index)
 bool UDialogueRunnerComponent::PassesRequire(const TMap<FName,FString>& Tags) const
 {
 	if (const FString* Req = Tags.Find("require"))
-		if (const auto* S = NB_GetState(this))
-			return S->EvaluateSimple(*Req);
+	{
+		UNarrativeStateStore* Store = UNarrativeStateStore::Get(GetWorld());
+		return Store ? Store->Evaluate(*Req) : true;
+	}
 	return true;
 }
 
 void UDialogueRunnerComponent::ApplySetOrEvent(const TMap<FName,FString>& Tags) const
 {
-	if (auto* S = NB_GetState(this))
+	UNarrativeStateStore* Store = UNarrativeStateStore::Get(GetWorld());
+	if (!Store) return;
+
+	if (const FString* Set = Tags.Find("set"))
 	{
-		if (const FString* Set = Tags.Find("set"))
+		FString LHS,RHS;
+		if (Set->Split(TEXT("="),&LHS,&RHS))
 		{
-			FString LHS, RHS;
-			if (Set->Split(TEXT("="), &LHS, &RHS))
-			{
-				LHS.TrimStartAndEndInline(); RHS.TrimStartAndEndInline();
-				if (LHS.Contains(TEXT("+=")))
-				{
-					FString Key = LHS.Replace(TEXT("+="), TEXT(""));
-					const int32 Cur = S->GetInt(*Key);
-					S->SetInt(*Key, Cur + FCString::Atoi(*RHS));
-				}
-				else if (RHS.Equals(TEXT("true"), ESearchCase::IgnoreCase) ||
-						 RHS.Equals(TEXT("false"), ESearchCase::IgnoreCase))
-				{
-					S->SetBool(*LHS, RHS.Equals(TEXT("true"), ESearchCase::IgnoreCase));
-				}
-				else if (RHS.IsNumeric())
-				{
-					S->SetInt(*LHS, FCString::Atoi(*RHS));
-				}
-				else
-				{
-					S->SetStr(*LHS, RHS);
-				}
-			}
+			LHS.TrimStartAndEndInline(); RHS.TrimStartAndEndInline();
+			if      (RHS.Equals("true",ESearchCase::IgnoreCase))  Store->SetBool(*LHS,true);
+			else if (RHS.Equals("false",ESearchCase::IgnoreCase)) Store->SetBool(*LHS,false);
+			else if (RHS.IsNumeric())                             Store->SetInt(*LHS,FCString::Atoi(*RHS));
+			else                                                  Store->SetStr(*LHS,RHS);
 		}
 	}
 
-	if (const FString* Ev = Tags.Find("event"))
-	{
-		if (auto* Bus = NB_GetBus(this))
-		{
-			FNB_EventPayload Payload;
-			Bus->BroadcastEvent(FName(**Ev), Payload);
-		}
-	}
-
+	// Forward other tags as before
 	for (const auto& KVP : Tags)
-	{
-		OnTag.Broadcast(KVP.Key, KVP.Value);
 		OnTagNative.Broadcast(KVP.Key, KVP.Value);
-	}
 }
 
 void UDialogueRunnerComponent::ApplyTags(const TMap<FName,FString>& Tags)

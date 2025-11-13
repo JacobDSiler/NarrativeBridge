@@ -2,23 +2,27 @@ using UnrealBuildTool;
 
 public class NarrativeBridgeEditor : ModuleRules
 {
-	public NarrativeBridgeEditor(ReadOnlyTargetRules Target) : base(Target)
-	{
-		Type = ModuleType.Editor;
-		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
+    public NarrativeBridgeEditor(ReadOnlyTargetRules Target) : base(Target)
+    {
+        PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
-		PrivateDependencyModuleNames.AddRange(new string[]
-		{
-			"Core",
-			"CoreUObject",
-			"Engine",
-			"UnrealEd",       // asset editing
-			"Slate",
-			"SlateCore",
-			"EditorSubsystem",
-			"AssetTools",
-			"PropertyEditor",
-			"NarrativeBridge" // <‑ your runtime module
-		});
-	}
+        PrivateDependencyModuleNames.AddRange(new string[]
+        {
+            "Core",
+            "CoreUObject",
+            "Engine",
+            "Slate",
+            "SlateCore",
+            "UnrealEd",
+            "PropertyEditor",
+            "AssetTools",
+            "EditorSubsystem",
+            "ToolMenus",
+            "DesktopPlatform",
+            "Json",           // for JSON parsing
+            "JsonUtilities",  // for JSON serializer
+            "XmlParser",      // if you still import XML-based formats
+            "NarrativeBridge"
+        });
+    }
 }

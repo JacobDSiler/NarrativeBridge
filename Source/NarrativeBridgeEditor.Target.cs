@@ -11,6 +11,10 @@ public class NarrativeBridgeEditorTarget : TargetRules
         DefaultBuildSettings = BuildSettingsVersion.V2;
         IncludeOrderVersion  = EngineIncludeOrderVersion.Unreal5_0;
 
-        ExtraModuleNames.AddRange(new string[] { "NarrativeBridge" });
+        ExtraModuleNames.AddRange(new[]
+        {
+            "NarrativeBridge",
+            "NarrativeBridgeEditor"
+        });
     }
 }

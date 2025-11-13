@@ -1,104 +1,265 @@
+// Core engine and module infrastructure
+#include "CoreMinimal.h"
 #include "Modules/ModuleManager.h"
+#include "Modules/ModuleInterface.h"
 
+// UObject / reflection
+#include "UObject/Class.h"
+#include "UObject/WeakObjectPtr.h"
+
+// Editor customization
+#include "PropertyEditorModule.h"
+#include "IDetailCustomization.h"
+#include "DetailLayoutBuilder.h"
+#include "DetailCategoryBuilder.h"
+#include "DetailWidgetRow.h"
+
+// Slate UI
+#include "Widgets/Input/SButton.h"
+#include "Widgets/Text/STextBlock.h"
+#include "Widgets/Layout/SBox.h"
+
+// Editor utilities
+#include "Editor.h"
+#include "Engine/World.h"
+#include "ToolMenus.h"
+#include "Misc/Paths.h"
+
+// Custom factory / asset types
+#include "DesktopPlatformModule.h"
+#include "IDesktopPlatform.h"
+#include "DialogueRunnerComponent.h"
+#include "YarnImporterFactory.h"
+#include "AssetToolsModule.h"
+#include "CSVImporterFactory.h"
+#include "InkImporterFactory.h"
+#include "JSONImporterFactory.h"
+#include "Factories/Factory.h"
+
+
+class IDetailCustomization;
+class IDetailCategoryBuilder;
+class UConversationMock;
+
+// ============================================================================
+//  Detail Customization for UConversationMock – adds the Preview button
+// ============================================================================
+class FConversationMockDetails : public IDetailCustomization
+{
+public:
+	static TSharedRef<IDetailCustomization> MakeInstance()
+	{
+		return MakeShareable(new FConversationMockDetails);
+	}
+
+	virtual void CustomizeDetails(IDetailLayoutBuilder& DetailBuilder) override
+	{
+		IDetailCategoryBuilder& Category =
+			DetailBuilder.EditCategory("Dialogue", FText::FromString("Dialogue"), ECategoryPriority::Important);
+
+		TArray<TWeakObjectPtr<UObject>> SelectedObjects = DetailBuilder.GetSelectedObjects();
+
+		Category.AddCustomRow(FText::FromString("Preview Conversation"))
+		.WholeRowContent()
+		[
+			SNew(SBox)
+			.Padding(4.f)
+			[
+				SNew(SButton)
+				.ToolTipText(FText::FromString("Preview the selected conversation in the editor (runs in editor world)."))
+				.OnClicked_Lambda([SelectedObjects]()
+				{
+					for (TWeakObjectPtr<UObject> Weak : SelectedObjects)
+					{
+						if (!Weak.IsValid())
+							continue;
+
+						UObject* Obj = Weak.Get();
+						if (Obj)
+						{
+							if (UFunction* Func = Obj->FindFunction(TEXT("PreviewConversation")))
+							{
+								Obj->ProcessEvent(Func, nullptr);
+							}
+							else
+							{
+								UE_LOG(LogTemp, Warning,
+									TEXT("Object %s has no PreviewConversation function."), *Obj->GetName());
+							}
+						}
+					}
+					return FReply::Handled();
+				})
+				[
+					SNew(STextBlock)
+					.Text(FText::FromString("Preview Conversation"))
+					.Justification(ETextJustify::Center)
+				]
+			]
+		];
+	}
+};
+
+// ============================================================================
+//  Module that registers the above customization and the menu entry
+// ============================================================================
 class FNarrativeBridgeEditorModule : public IModuleInterface
 {
 public:
-	virtual void StartupModule() override {}
-	virtual void ShutdownModule() override {}
+	virtual void StartupModule() override
+	{
+		// Register all import factories
+		RegisterImporterFactories();	
+		
+		// Register custom details layout
+		if (FModuleManager::Get().IsModuleLoaded("PropertyEditor"))
+		{
+			RegisterCustomizations();
+		}
+		else
+		{
+			FModuleManager::Get().OnModulesChanged().AddRaw(this, &FNarrativeBridgeEditorModule::OnModulesChanged);
+		}
+
+		// Ensure the Yarn factory class is known
+		UYarnImporterFactory::StaticClass();
+
+		// Extend the main File menu
+		FToolMenuOwnerScoped OwnerScoped(this);
+		if (UToolMenus* TM = UToolMenus::Get())
+		{
+			UToolMenu* FileMenu = TM->ExtendMenu("LevelEditor.MainMenu.File");
+			FToolMenuSection& Section = FileMenu->AddSection("Narrative", FText::FromString("Narrative Bridge"));
+
+			Section.AddMenuEntry(
+				"ImportYarn",
+				FText::FromString("Import Yarn File"),
+				FText::FromString("Import a Yarn or Yarn JSON conversation"),
+				FSlateIcon(),
+				FUIAction(FExecuteAction::CreateLambda([]()
+				{
+					IDesktopPlatform* Platform = FDesktopPlatformModule::Get();
+					if (!Platform) return;
+
+					TArray<FString> SelectedFiles;
+					bool bPicked = Platform->OpenFileDialog(
+						nullptr,
+						TEXT("Import Yarn"),
+						FPaths::ProjectDir(),
+						TEXT(""),
+						TEXT("Yarn Files (*.yarn;*.json)|*.yarn;*.json"),
+						EFileDialogFlags::None,
+						SelectedFiles);
+
+					if (bPicked && SelectedFiles.Num() > 0)
+					{
+						const FString& Path = SelectedFiles[0];
+						UE_LOG(LogTemp, Log, TEXT("Importing Yarn file: %s"), *Path);
+
+						bool bCancelled = false;
+						UYarnImporterFactory* Factory = NewObject<UYarnImporterFactory>();
+
+						UObject* NewObj = Factory->FactoryCreateFile(
+							UConversationMock::StaticClass(),
+							GetTransientPackage(),
+							FName(*FPaths::GetBaseFilename(Path)),
+							RF_Public | RF_Standalone,
+							Path,
+							TEXT(""),
+							GWarn,
+							bCancelled);
+
+						if (NewObj)
+						{
+							UE_LOG(LogTemp, Log, TEXT("Imported conversation asset %s from %s"),
+								*NewObj->GetName(), *Path);
+						}
+					}
+				}))
+			);
+		}
+	}
+
+	virtual void ShutdownModule() override
+	{
+		UnregisterCustomizations();
+	}
+
+	void RegisterImporterFactories()
+	{
+		// Local static keeps it alive but scoped here
+		static const TArray<UClass*> NarrativeFactories = {
+			UYarnImporterFactory::StaticClass(),
+			UInkImporterFactory::StaticClass(),
+			// UTwineImporterFactory::StaticClass(),
+			// UArticyImporterFactory::StaticClass(),
+			UCSVImporterFactory::StaticClass(),
+			UJSONImporterFactory::StaticClass()
+		};
+
+		int32 PriorityBias  = 0;
+		const int32 Step    = 5;
+
+		for (UClass* FactoryClass : NarrativeFactories)
+		{
+			if (!FactoryClass) continue;
+			UFactory* FactoryCDO = CastChecked<UFactory>(FactoryClass->GetDefaultObject());
+			FactoryCDO->ImportPriority += PriorityBias;
+			PriorityBias += Step;
+			UE_LOG(LogTemp, Log, TEXT("Registered %s @ %d"),
+				   *FactoryClass->GetName(), FactoryCDO->ImportPriority);
+		}
+	}
+
+private:
+	// ---------------------------------------------------------------------
+
+	void OnModulesChanged(FName ModuleName, EModuleChangeReason Reason)
+	{
+		if (ModuleName == "PropertyEditor" && Reason == EModuleChangeReason::ModuleLoaded)
+		{
+			RegisterCustomizations();
+			FModuleManager::Get().OnModulesChanged().RemoveAll(this);
+		}
+	}
+
+	void RegisterCustomizations()
+	{
+		const FName ClassName = TEXT("ConversationMock");
+
+		FPropertyEditorModule& PropModule =
+			FModuleManager::LoadModuleChecked<FPropertyEditorModule>("PropertyEditor");
+		PropModule.RegisterCustomClassLayout(
+			ClassName,
+			FOnGetDetailCustomizationInstance::CreateStatic(&FConversationMockDetails::MakeInstance));
+
+		PropModule.NotifyCustomizationModuleChanged();
+		UE_LOG(LogTemp, Log, TEXT("NarrativeBridgeEditor: Registered details for %s"), *ClassName.ToString());
+		bRegistered = true;
+	}
+
+	void UnregisterCustomizations()
+	{
+		if (!bRegistered) return;
+
+		if (FModuleManager::Get().IsModuleLoaded("PropertyEditor"))
+		{
+			FPropertyEditorModule& PropModule =
+				FModuleManager::LoadModuleChecked<FPropertyEditorModule>("PropertyEditor");
+
+			const FName ClassName = TEXT("ConversationMock");
+			PropModule.UnregisterCustomClassLayout(ClassName);
+			PropModule.NotifyCustomizationModuleChanged();
+
+			UE_LOG(LogTemp, Log, TEXT("NarrativeBridgeEditor: Unregistered details for %s"),
+				*ClassName.ToString());
+		}
+
+		bRegistered = false;
+	}
+
+private:
+	bool bRegistered = false;
 };
 
 IMPLEMENT_MODULE(FNarrativeBridgeEditorModule, NarrativeBridgeEditor)
-
-/**********************************************************************************************
-GOAL
------
-Implement a fully working, minimal Editor‑module architecture for my Unreal Engine 5 plugin
-"**NarrativeBridge**".  The runtime code and dialogue system work.  I now need the companion
-**NarrativeBridgeEditor** module so that custom UConversationMock assets can be created,
-previewed, and later extended into a full conversation editor.
-
-IMPORTANT CONTEXT
------------------
-Project layout:
-
-  Source/
-    NarrativeBridge/          <-- Runtime module (already working)
-    NarrativeBridgeEditor/    <-- Editor module (the one to finish)
-
-Existing runtime types that the editor must reference and compile against:
-  • UConversationMock  (DataAsset)
-  • UDialogueRunnerComponent
-  • ADialoguePlayerController
-  • UDialogueUIManager
-  • SDialogueMenu
-
-These all compile in the "NarrativeBridge" module, which must be listed as a dependency in the
-editor module build.cs.
-
-REQUIREMENTS FOR COPILOT
--------------------------
-1. Create or complete the following files in the NarrativeBridgeEditor module.
-
-   (a) NarrativeBridgeEditor.Build.cs
-       • Type = ModuleType.Editor
-       • Add dependencies: Core, CoreUObject, Engine, Slate, SlateCore,
-         UnrealEd, PropertyEditor, AssetTools, EditorSubsystem, NarrativeBridge
-
-   (b) NarrativeBridgeEditor.cpp / .h
-       • Implement a bare IModuleInterface subclass called FNarrativeBridgeEditorModule
-         with StartupModule() and ShutdownModule() definitions.
-       • IMPLEMENT_MODULE(FNarrativeBridgeEditorModule, NarrativeBridgeEditor)
-
-   (c) UConversationMock_AssetTypeActions.h / .cpp
-       • Derive from FAssetTypeActions_Base.
-       • Category: a custom asset category "Narrative Bridge".
-       • Asset type name: "Conversation".
-       • Asset class: UConversationMock.
-       • In GetSupportedClass() return UConversationMock::StaticClass().
-       • In OpenAssetEditor()  (for now) log that the asset was opened instead of
-         creating a custom editor.
-
-   (d) NarrativeBridgeEditorModule::StartupModule()
-       • Register the Narrative Bridge asset category using IAssetTools.
-       • Register the FAssetTypeActions_ConversationMock instance.
-       • Optionally register a simple style set with an icon.
-
-       NarrativeBridgeEditorModule::ShutdownModule()
-       • Unregister the AssetTypeActions and clean up the style set.
-
-   (e) Extend UConversationMock with a WITH_EDITOR only “Preview Conversation”
-       button callable from the asset’s Details panel:
-
-          UFUNCTION(CallInEditor, Category="Dialogue")
-          void PreviewConversation();
-
-       The function body should:
-         #if WITH_EDITOR
-            - Log the preview start.
-            - Get the current EditorWorldContext world.
-            - Spawn a transient UDialogueRunnerComponent or use GEditor->GetPIEWorldContext().
-            - Assign this asset to Runner->Conversation.
-            - Call Runner->StartConversation(NAME_None).
-         #endif
-
-   (f) Adjust .uproject or .uplugin descriptor so the module list contains:
-          { "Name": "NarrativeBridge", "Type": "Runtime" },
-          { "Name": "NarrativeBridgeEditor", "Type": "Editor" }
-
-2. Make sure all headers include minimal includes and proper forward declarations,
-   but the code must compile without unresolved identifiers or missing definitions.
-
-3. The final generated code must compile in UE5 with the standard Tools >
-   Refresh Visual Studio Project Files step and build successfully
-   in the “Editor” target.
-
-4. Do NOT add replication, networking, or singleton global managers.
-   Keep it strictly Editor‑only functionality.
-
-5. Verify that after building, I can:
-     • Right‑click → Create → Narrative Bridge → Conversation asset.
-     • See icon labelled “Conversation”.
-     • In the asset’s Details panel, click “Preview Conversation” to run
-       the runtime dialogue UI using the existing system.
-
-**********************************************************************************************/

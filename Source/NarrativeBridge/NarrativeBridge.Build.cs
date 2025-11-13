@@ -14,7 +14,7 @@ public class NarrativeBridge : ModuleRules
 
         PrivateDependencyModuleNames.AddRange(new string[]
         {
-            "Slate", "SlateCore", "TraceLog"
+            "Slate", "SlateCore",
         });
 
         if (Target.bBuildEditor)
@@ -27,9 +27,5 @@ public class NarrativeBridge : ModuleRules
                     "InputCore"
                 });
         }
-        
-        // Add LZ4 include path
-        string EnginePath = Path.GetFullPath(Target.RelativeEnginePath);
-        PublicIncludePaths.Add(Path.Combine(EnginePath, "Source/ThirdParty/lz4/"));
     }
 }

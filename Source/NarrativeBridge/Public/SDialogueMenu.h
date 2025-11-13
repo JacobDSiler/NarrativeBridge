@@ -1,56 +1,72 @@
 #pragma once
+
 #include "CoreMinimal.h"
-#include "NarrativeBridge.h"
-#include "Runtime/Core/Public/Containers/Array.h"
-#include "Runtime/Core/Public/Internationalization/Text.h"
-#include "Runtime/Core/Public/UObject/WeakObjectPtrTemplates.h"
-#include "Runtime/SlateCore/Public/Widgets/DeclarativeSyntaxSupport.h"
-#include "Runtime/SlateCore/Public/Widgets/SCompoundWidget.h"
 #include "Widgets/SCompoundWidget.h"
+#include "DialogueStyle.h"
+#include "DialogueRunnerComponent.h"
 
-class UDialogueRunnerComponent;
+class SOverlay;
+class SBorder;
+class SVerticalBox;
 
-/** Simple runtime Slate dialogue panel */
+/**
+ * Slate widget for in-game dialogue. Supports style overrides via tags.
+ */
 class NARRATIVEBRIDGE_API SDialogueMenu : public SCompoundWidget
 {
 public:
-	SLATE_BEGIN_ARGS(SDialogueMenu) {}
-	SLATE_END_ARGS()
+    SLATE_BEGIN_ARGS(SDialogueMenu) {}
+        SLATE_ARGUMENT(TWeakObjectPtr<UDialogueStyle>, Style)
+    SLATE_END_ARGS()
 
-	void Construct(const FArguments& InArgs);
+    void Construct(const FArguments& InArgs);
 
-	/** Bind to a runner: hooks delegates and initializes UI */
-	void BindToRunner(UDialogueRunnerComponent* InRunner);
+    void BindToRunner(UDialogueRunnerComponent* InRunner);
+    void SetMenuVisible(bool bVisible);
 
-	/** Show/Hide */
-	void SetMenuVisible(bool bVisible);
-
-	
-	// Runner event handlers
-	void HandleOnLine(const struct FNB_DialogueLine& Line);
-	
-	void HandleOnChoices(const TArray<struct FNB_DialogueChoice>& Choices);
-	
-	void HandleOnTag(FName Key, const FString& Value);
+    /** Change vertical anchor */
+    void SetMenuAnchor(EDialogueBoxPosition NewPosition);
+    /** Change horizontal alignment */
+    void SetMenuHAlign(EDialogueBoxHorizontal NewHAlign);
+    /** Change background color */
+    void SetBackgroundColor(const FLinearColor& NewColor);
 
 private:
-	// UI helpers
-	void RebuildChoices();
-	FReply OnNextClicked();
+    void BuildContent();
+    void RebuildOverlay();
 
+    static EVerticalAlignment   GetSlateVAlign(EDialogueBoxPosition);
+    static EHorizontalAlignment GetSlateHAlign(EDialogueBoxHorizontal);
+
+    // Event handlers
+    void HandleOnLine(const FNB_DialogueLine& Line);
+    void HandleOnChoices(const TArray<FNB_DialogueChoice>& Choices);
+    void HandleOnTag(FName Key, const FString& Value);
+    FReply OnNextClicked();
+    void RebuildChoices();
 
 private:
-	// Weak ref to the runner we listen to
-	TWeakObjectPtr<UDialogueRunnerComponent> Runner;
+    // Style / layout
+    TWeakObjectPtr<UDialogueStyle> StyleAsset;
+    EDialogueBoxPosition   EffectiveVPos     = EDialogueBoxPosition::Bottom;
+    EDialogueBoxHorizontal EffectiveHAlign   = EDialogueBoxHorizontal::Fill;
+    FLinearColor           EffectiveBgColor  = FLinearColor::Black;
 
-	// Cached state for UI
-	FText SpeakerText;
-	FText LineText;
-	TArray<FText> ChoiceTexts;
+    // Slate containers
+    TSharedPtr<SOverlay>   RootOverlay;
+    TSharedPtr<SBorder>    BorderWidget;
+    TSharedPtr<SVerticalBox> ChoicesBoxWidget;
 
-	// Slate widgets we update
-	TSharedPtr<class STextBlock> SpeakerTextWidget;
-	TSharedPtr<class STextBlock> LineTextWidget;
-	TSharedPtr<class SVerticalBox> ChoicesBoxWidget;
-	TSharedPtr<class SButton> NextButtonWidget;
+    // Text widgets
+    TSharedPtr<STextBlock> SpeakerTextWidget;
+    TSharedPtr<STextBlock> LineTextWidget;
+    TSharedPtr<SButton>    NextButtonWidget;
+
+    // Cached text and choices
+    FText SpeakerText;
+    FText LineText;
+    TArray<FText> ChoiceTexts;
+
+    // Runner ref
+    TWeakObjectPtr<UDialogueRunnerComponent> Runner;
 };
