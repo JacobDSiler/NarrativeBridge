@@ -2,7 +2,10 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+//#include "SDialogueMenu.h"
 #include "DialogueRunnerComponent.generated.h"
+
+class SDialogueMenu;
 
 // -----------------------------------------------------------------------------
 // Dialogue data structures
@@ -33,6 +36,10 @@ struct NARRATIVEBRIDGE_API FNB_DialoguePage
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) TArray<FNB_DialogueChoice> Choices;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) TMap<FName, FString> Tags;
 };
+
+
+// Pure‑Slate widget instance shared across all runners
+static TSharedPtr<SDialogueMenu> SharedDialogueMenu;
 
 UCLASS(BlueprintType)
 class NARRATIVEBRIDGE_API UConversationMock : public UDataAsset
@@ -82,9 +89,16 @@ class NARRATIVEBRIDGE_API UDialogueRunnerComponent : public UActorComponent
 	GENERATED_BODY()
 
 public:
-	UPROPERTY(EditAnywhere, BlueprintReadWrite) UConversationMock* Conversation = nullptr;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UConversationMock* Conversation = nullptr;
 
+	virtual void OnRegister() override;
 	UFUNCTION(BlueprintCallable) void StartConversation(FName PageId = NAME_None);
+	UFUNCTION()
+	void HandleConversationStarted(UDialogueRunnerComponent* Runner);
+
+	UFUNCTION()
+	void HandleConversationFinished(UDialogueRunnerComponent* Runner);
 	UFUNCTION(BlueprintCallable) void Advance();
 	UFUNCTION(BlueprintCallable) void Choose(int32 Index);
 
@@ -97,15 +111,36 @@ public:
 	FNB_OnLineNative OnLineNative;
 	FNB_OnChoicesNative OnChoicesNative;
 	FNB_OnTagNative OnTagNative;
+
+	// new native versions for C++ / Slate
+	DECLARE_MULTICAST_DELEGATE_OneParam(FOnConversationStartedNative, UDialogueRunnerComponent*);
+	DECLARE_MULTICAST_DELEGATE_OneParam(FOnConversationFinishedNative,  UDialogueRunnerComponent*);
+
+	FOnConversationStartedNative  OnConversationStartedNative;
+	FOnConversationFinishedNative OnConversationFinishedNative;
 	
 	UPROPERTY(BlueprintAssignable) FNB_OnConversationStarted OnConversationStarted;
 	UPROPERTY(BlueprintAssignable) FNB_OnConversationFinished OnConversationFinished;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Narrative|Runner")
+	bool bAutoStartOnBeginPlay = false;
 
 private:
 	const FNB_DialoguePage* Current = nullptr;
 	int32 LineCursor = 0;
 
 	void ApplyTags(const TMap<FName,FString>& Tags);
+	virtual void BeginDestroy() override;
+	virtual void EndPlay(EEndPlayReason::Type EndPlayReason) override;
 	bool PassesRequire(const TMap<FName,FString>& Tags) const;
 	void ApplySetOrEvent(const TMap<FName,FString>& Tags) const;
+
+	// Pure‑Slate widget instance shared across all runners
+	static TSharedPtr<SDialogueMenu> SharedDialogueMenu;
+
+	TSharedPtr<SDialogueMenu> ActiveDialogueMenu;
+	
+	UPROPERTY(Transient)
+	bool bConversationActive = false;
+
 };

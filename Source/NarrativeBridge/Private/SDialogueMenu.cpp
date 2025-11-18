@@ -11,6 +11,30 @@
 
 #define LOCTEXT_NAMESPACE "SDialogueMenu"
 
+SDialogueMenu::~SDialogueMenu()
+{
+    if (UDialogueRunnerComponent* R = Runner.Get())
+    {
+        R->OnLineNative.RemoveAll(this);
+        R->OnChoicesNative.RemoveAll(this);
+        R->OnConversationStarted.Clear();
+        R->OnConversationFinished.Clear();
+        Runner.Reset();
+    }
+}
+
+void SDialogueMenu::Clear()
+{
+    SpeakerText = FText::GetEmpty();
+    LineText    = FText::GetEmpty();
+    ChoiceTexts.Empty();
+
+    if (ChoicesBoxWidget.IsValid())
+        ChoicesBoxWidget->ClearChildren();
+
+    SetMenuVisible(false);
+}
+
 // Helper: map vertical enum to Slate
 EVerticalAlignment SDialogueMenu::GetSlateVAlign(EDialogueBoxPosition Pos)
 {
@@ -149,12 +173,27 @@ void SDialogueMenu::SetBackgroundColor(const FLinearColor& NewColor)
 
 void SDialogueMenu::BindToRunner(UDialogueRunnerComponent* InRunner)
 {
-    if (!InRunner) return;
+    if (Runner.IsValid())
+    {
+        if (UDialogueRunnerComponent* Old = Runner.Get())
+        {
+            Old->OnLineNative.RemoveAll(this);
+            Old->OnChoicesNative.RemoveAll(this);
+            Old->OnConversationFinishedNative.RemoveAll(this);
+            
+        }
+    }
+
     Runner = InRunner;
-    Runner->OnLineNative.AddRaw(this, &SDialogueMenu::HandleOnLine);
-    Runner->OnChoicesNative.AddRaw(this, &SDialogueMenu::HandleOnChoices);
-    Runner->OnTagNative.AddRaw(this, &SDialogueMenu::HandleOnTag);
+
+    if (UDialogueRunnerComponent* R = Runner.Get())
+    {
+        R->OnLineNative.AddRaw(this, &SDialogueMenu::HandleOnLine);
+        R->OnChoicesNative.AddRaw(this, &SDialogueMenu::HandleOnChoices);
+        R->OnConversationFinishedNative.AddRaw(this, &SDialogueMenu::HandleConversationFinished); // ✅ new
+    }
 }
+
 
 void SDialogueMenu::SetMenuVisible(bool bVisible)
 {
@@ -230,8 +269,24 @@ void SDialogueMenu::HandleOnTag(FName Key, const FString& Value)
 FReply SDialogueMenu::OnNextClicked()
 {
     if (Runner.IsValid())
+    {
         Runner->Advance();
+
+        if (!Runner->IsActive())   // add a tiny helper bool getter on runner
+            UE_LOG(LogTemp, Error, TEXT("Runner Inactive!"));
+            //SetMenuVisible(false);
+    }
     return FReply::Handled();
+}
+
+void SDialogueMenu::HandleConversationFinished(UDialogueRunnerComponent* /*Runner*/)
+{
+    // Hide and reset the menu when any conversation ends
+    Clear();   // uses your existing Clear() helper, or:
+    // SetMenuVisible(false);
+    // SpeakerText = FText::GetEmpty();
+    // LineText = FText::GetEmpty();
+    // ChoicesBoxWidget->ClearChildren();
 }
 
 #undef LOCTEXT_NAMESPACE

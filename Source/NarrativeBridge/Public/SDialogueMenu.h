@@ -15,6 +15,10 @@ class SVerticalBox;
 class NARRATIVEBRIDGE_API SDialogueMenu : public SCompoundWidget
 {
 public:
+    // Destructor
+    ~SDialogueMenu();
+    void Clear();
+
     SLATE_BEGIN_ARGS(SDialogueMenu) {}
         SLATE_ARGUMENT(TWeakObjectPtr<UDialogueStyle>, Style)
     SLATE_END_ARGS()
@@ -34,7 +38,7 @@ public:
 private:
     void BuildContent();
     void RebuildOverlay();
-
+    
     static EVerticalAlignment   GetSlateVAlign(EDialogueBoxPosition);
     static EHorizontalAlignment GetSlateHAlign(EDialogueBoxHorizontal);
 
@@ -43,6 +47,7 @@ private:
     void HandleOnChoices(const TArray<FNB_DialogueChoice>& Choices);
     void HandleOnTag(FName Key, const FString& Value);
     FReply OnNextClicked();
+    void HandleConversationFinished(UDialogueRunnerComponent*);
     void RebuildChoices();
 
 private:
@@ -66,7 +71,7 @@ private:
     FText SpeakerText;
     FText LineText;
     TArray<FText> ChoiceTexts;
-
+    
     // Runner ref
     TWeakObjectPtr<UDialogueRunnerComponent> Runner;
 };
