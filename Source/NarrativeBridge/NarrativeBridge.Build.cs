@@ -15,6 +15,7 @@ public class NarrativeBridge : ModuleRules
         PrivateDependencyModuleNames.AddRange(new string[]
         {
             "Slate", "SlateCore",
+            "Json", "JsonUtilities",
         });
 
         if (Target.bBuildEditor)
