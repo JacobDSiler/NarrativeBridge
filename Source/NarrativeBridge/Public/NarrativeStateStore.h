@@ -26,7 +26,12 @@ public:
 	UFUNCTION(BlueprintCallable)
 	int32 GetInt (FName Key, bool& bFound) const;
 	UFUNCTION(BlueprintCallable)
-	FString GetStr(FName Key, bool& bFound) const;
+        FString GetStr(FName Key, bool& bFound) const;
+
+        // Introspection helpers for editor/preview tooling (does not mutate runtime behavior)
+        const TMap<FName, bool>&   GetBoolVars() const { return BoolVars; }
+        const TMap<FName, int32>&  GetIntVars()  const { return IntVars; }
+        const TMap<FName, FString>& GetStrVars() const { return StrVars; }
 
 	// ---- Evaluate simple expression “Var == value / != / > / <” ----
 	bool Evaluate(const FString& Expression) const;

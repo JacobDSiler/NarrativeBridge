@@ -58,8 +58,10 @@ public:
 	void AbandonQuest(FName QuestID);
 
 	/** Retrieve current status */
-	UFUNCTION(BlueprintPure, Category="Quest")
-	EQuestStageState GetQuestState(FName QuestID) const;
+        UFUNCTION(BlueprintPure, Category="Quest")
+        EQuestStageState GetQuestState(FName QuestID) const;
+
+        const TMap<FName, FQuestRuntimeState>& GetQuestStates() const { return QuestStates; }
 
 	/** Optional helper to log everything */
 	UFUNCTION(Exec)
