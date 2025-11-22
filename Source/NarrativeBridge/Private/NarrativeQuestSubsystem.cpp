@@ -49,6 +49,26 @@ EQuestStageState UNarrativeQuestSubsystem::GetQuestState(FName QuestID) const
     return EQuestStageState::None;
 }
 
+// in UQuestSubsystem
+FString UNarrativeQuestSubsystem::GetQuestStateAsString(FName QuestID) const
+{
+    switch (GetQuestState(QuestID))
+    {
+    case EQuestStageState::Started:    return "Started";
+    case EQuestStageState::Completed:  return "Completed";
+    case EQuestStageState::Failed:     return "Failed";
+    case EQuestStageState::Abandoned:  return "Abandoned";
+    default:                           return "None";
+    }
+}
+
+void UNarrativeQuestSubsystem::ResetAllQuests()
+{
+    QuestStates.Empty();
+    UE_LOG(LogTemp, Log, TEXT("[QuestSubsystem] ResetAllQuests - all quests cleared"));
+}
+
+
 void UNarrativeQuestSubsystem::DebugPrintQuests()
 {
     UE_LOG(LogTemp, Log, TEXT("---- Active Quests ----"));

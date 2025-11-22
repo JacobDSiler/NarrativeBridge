@@ -1,12 +1,67 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "ConversationMock.h"
 #include "Components/ActorComponent.h"
 //#include "SDialogueMenu.h"
 #include "DialogueRunnerComponent.generated.h"
 
 class SDialogueMenu;
+
+/*// -----------------------------------------------------------------------------
+// Dialogue data structures
+// -----------------------------------------------------------------------------
+USTRUCT(BlueprintType)
+struct NARRATIVEBRIDGE_API FNB_DialogueLine
+{
+	GENERATED_BODY()
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) FName Speaker;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) FText Text;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) TMap<FName, FString> Tags;
+};
+
+USTRUCT(BlueprintType)
+struct NARRATIVEBRIDGE_API FNB_DialogueChoice
+{
+	GENERATED_BODY()
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) FText Text;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) TMap<FName, FString> Tags;
+};
+
+USTRUCT(BlueprintType)
+struct NARRATIVEBRIDGE_API FNB_DialoguePage
+{
+	GENERATED_BODY()
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) FName PageId;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) TArray<FNB_DialogueLine> Lines;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) TArray<FNB_DialogueChoice> Choices;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) TMap<FName, FString> Tags;
+};
+
+
+// Pure‑Slate widget instance shared across all runners
+static TSharedPtr<SDialogueMenu> SharedDialogueMenu;
+
+UCLASS(BlueprintType)
+class NARRATIVEBRIDGE_API UConversationMock : public UDataAsset
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	FName StartPageId;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	TArray<FNB_DialoguePage> Pages;
+
+	const FNB_DialoguePage* FindPage(FName Id) const
+	{
+		for (const auto& P : Pages)
+			if (P.PageId == Id)
+				return &P;
+		return nullptr;
+	}
+
+	void PreviewConversation();
+};*/
 
 // -----------------------------------------------------------------------------
 // Delegates
@@ -36,6 +91,10 @@ class NARRATIVEBRIDGE_API UDialogueRunnerComponent : public UActorComponent
 public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	UConversationMock* Conversation = nullptr;
+
+	UFUNCTION(BlueprintCallable, Category="Dialogue|Debug")
+	void DebugCurrentPage() const;
+	
 
 	virtual void OnRegister() override;
 	UFUNCTION(BlueprintCallable) void StartConversation(FName PageId = NAME_None);

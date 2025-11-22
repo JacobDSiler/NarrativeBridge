@@ -60,6 +60,11 @@ public:
 	/** Retrieve current status */
 	UFUNCTION(BlueprintPure, Category="Quest")
 	EQuestStageState GetQuestState(FName QuestID) const;
+	FString GetQuestStateAsString(FName QuestID) const;
+
+	/** Helper To Reset All Quests. */
+	UFUNCTION(BlueprintCallable, Category="Narrative|Quest")
+	void ResetAllQuests();
 
 	/** Optional helper to log everything */
 	UFUNCTION(Exec)
@@ -70,4 +75,10 @@ private:
 	/** Map of active quest states keyed by quest ID */
 	UPROPERTY(VisibleAnywhere, Category="Quest")
 	TMap<FName, FQuestRuntimeState> QuestStates;
+
+public:
+	[[nodiscard]] TMap<FName, FQuestRuntimeState> GetQuestStates() const
+	{
+		return QuestStates;
+	}
 };

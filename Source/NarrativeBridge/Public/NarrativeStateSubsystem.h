@@ -32,5 +32,7 @@
   UFUNCTION(BlueprintPure)  FString GetStr(FName K) const { if (auto P=Facts.Strings.Find(K)) return *P; return TEXT(""); }
   // Tiny expression parser for "require" conditions
   UFUNCTION(BlueprintPure) bool EvaluateSimple(const FString& Expr) const;
+  bool EvalComparison(const FString& Expr) const;
+  bool EvalExpr(const FString& Expr) const;
   UPROPERTY(BlueprintAssignable) FOnNarrativeChanged OnChanged;
  };

@@ -1,5 +1,8 @@
 // InkImporterFactory.cpp
 #include "InkImporterFactory.h"
+
+#include <ConversationMock.h>
+
 #include "DialogueRunnerComponent.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"

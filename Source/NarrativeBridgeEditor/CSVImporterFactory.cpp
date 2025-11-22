@@ -1,4 +1,7 @@
 #include "CSVImporterFactory.h"
+
+#include "ConversationMock.h"
+
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "DialogueRunnerComponent.h"

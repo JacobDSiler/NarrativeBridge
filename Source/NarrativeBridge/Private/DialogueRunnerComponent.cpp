@@ -1,5 +1,6 @@
 #include "DialogueRunnerComponent.h"
-
+#include "ConversationMock.h"
+#include "DialogueDebugHelpers.h"
 #include "DialoguePlayerController.h"
 #include "NarrativeStateSubsystem.h"
 #include "NarrativeEventSubsystem.h"
@@ -113,7 +114,7 @@ static UNarrativeEventSubsystem* NB_GetBus(const UObject* WorldCtx)
 // -----------------------------------------------------------------------------
 void UDialogueRunnerComponent::StartConversation(FName PageId)
 {
-	OnConversationFinished.Clear();
+	//OnConversationFinished.Clear();
 	bConversationActive = false;
 	Current = nullptr;
 	LineCursor = 0;
@@ -200,63 +201,138 @@ void UDialogueRunnerComponent::HandleConversationFinished(UDialogueRunnerCompone
 // -----------------------------------------------------------------------------
 void UDialogueRunnerComponent::Advance()
 {
-	if (!Current)
-	{
-		if (bConversationActive)
-		{
-			bConversationActive = false;
-			OnConversationFinished.Broadcast(this);
-			OnConversationFinishedNative.Broadcast(this);
-		}
-		return;
-	}
+    // ------------------------------------------------------------------
+    // 0. Validate current page / state
+    // ------------------------------------------------------------------
+    if (!Current)
+    {
+        if (bConversationActive)
+        {
+            bConversationActive = false;
+            OnConversationFinished.Broadcast(this);
+            OnConversationFinishedNative.Broadcast(this);
+        }
+        return;
+    }
 
-	const int32 NumLines = Current->Lines.Num();
+    const int32 NumLines = Current->Lines.Num();
 
-	// ------------------------------------------------------------------
-	// 1. Still have lines left to display
-	// ------------------------------------------------------------------
-	if (LineCursor < NumLines)
+    // ------------------------------------------------------------------
+    // 1️⃣  Display next eligible line
+    // ------------------------------------------------------------------
+	while (LineCursor < NumLines)
 	{
 		const FNB_DialogueLine& Line = Current->Lines[LineCursor++];
 
-		// If this is the *last* line AND there are choices, display both line + choices together
-		if (LineCursor == NumLines && Current->Choices.Num() > 0)
+		if (!PassesRequire(Line.Tags))
 		{
-			OnLine.Broadcast(Line);
-			OnLineNative.Broadcast(Line);
-
-			// Emit choices right after the line instead of waiting for another Advance()
-			OnChoices.Broadcast(Current->Choices);
-			OnChoicesNative.Broadcast(Current->Choices);
-			return;
+			UE_LOG(LogTemp, Warning,
+				TEXT("[DialogueRunner] Skipping line %d (require failed)."),
+				LineCursor - 1);
+			continue;
 		}
 
-		// Normal single line
+		// 1️⃣ Apply tags (quest start / set vars)
+		ApplySetOrEvent(Line.Tags);
+
+		// 2️⃣ Debug line itself
+		UDialogueDebugHelpers::PrintDialogueLine(Line, /*Speaker*/true, /*Text*/true, /*Tags*/true);
+
+		// 3️⃣ Debug current store + quest state (optional but super nice)
+		UDialogueDebugHelpers::PrintNarrativeStore(this, /*bPrintAll*/true, /*bPrintKey*/false, NAME_None);
+		UDialogueDebugHelpers::PrintQuestDebug(this, /*bPrintAll*/true, /*bPrintQuest*/false, NAME_None);
+
+		// 4️⃣ Broadcast the line
 		OnLine.Broadcast(Line);
 		OnLineNative.Broadcast(Line);
 		
-		return;
-	}
 
-	// ------------------------------------------------------------------
-	// 2. No more lines left – now handle choices or finish
-	// ------------------------------------------------------------------
-	if (Current->Choices.Num() > 0)
-	{
-		// Only emit choices if we haven't already
-		OnChoices.Broadcast(Current->Choices);
-		OnChoicesNative.Broadcast(Current->Choices);
-		return;
-	}
+        // If it's the last line and we have choices → show them immediately
+        const bool bIsLastLine = (LineCursor >= NumLines);
+        if (bIsLastLine && Current->Choices.Num() > 0)
+        {
+            TArray<FNB_DialogueChoice> VisibleChoices;
 
-	// ------------------------------------------------------------------
-	// 3. No lines, no choices -> end conversation
-	// ------------------------------------------------------------------
-	Current = nullptr;
-	OnConversationFinished.Broadcast(this);
-	OnConversationFinishedNative.Broadcast(this);
+            for (const FNB_DialogueChoice& Choice : Current->Choices)
+            {
+                if (PassesRequire(Choice.Tags))
+                {
+                    VisibleChoices.Add(Choice);
+                }
+                else
+                {
+                    UE_LOG(LogTemp, Warning,
+                        TEXT("[DialogueRunner] Skipping choice (require failed)."));
+                }
+            }
+
+            if (VisibleChoices.Num() > 0)
+            {
+                OnChoices.Broadcast(VisibleChoices);
+                OnChoicesNative.Broadcast(VisibleChoices);
+            }
+            else
+            {
+                UE_LOG(LogTemp, Warning,
+                    TEXT("[DialogueRunner] No visible choices: finishing page."));
+                Current = nullptr;
+                bConversationActive = false;
+                OnConversationFinished.Broadcast(this);
+                OnConversationFinishedNative.Broadcast(this);
+            }
+            return;
+        }
+
+        // Stop here and wait for user clicking "Next"
+        return;
+    }
+
+    // ------------------------------------------------------------------
+    // 2️⃣  After all lines shown, handle choices  (second pass)
+    // ------------------------------------------------------------------
+    if (Current->Choices.Num() > 0)
+    {
+        TArray<FNB_DialogueChoice> VisibleChoices;
+
+        for (const FNB_DialogueChoice& Choice : Current->Choices)
+        {
+            if (PassesRequire(Choice.Tags))
+                VisibleChoices.Add(Choice);
+            else
+                UE_LOG(LogTemp, Warning,
+                    TEXT("[DialogueRunner] Skipping choice (require failed)."));
+        }
+
+        if (VisibleChoices.Num() > 0)
+        {
+            OnChoices.Broadcast(VisibleChoices);
+            OnChoicesNative.Broadcast(VisibleChoices);
+            return;
+        }
+        else
+        {
+            UE_LOG(LogTemp, Verbose,
+                TEXT("[DialogueRunner] No visible choices on page: finishing conversation."));
+            Current = nullptr;
+            bConversationActive = false;
+            OnConversationFinished.Broadcast(this);
+            OnConversationFinishedNative.Broadcast(this);
+            return;
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // 3️⃣  No lines or choices remain – finish conversation
+    // ------------------------------------------------------------------
+    UE_LOG(LogTemp, Warning,
+        TEXT("[DialogueRunner] Page complete – ending conversation."));
+
+    Current = nullptr;
+    bConversationActive = false;
+    OnConversationFinished.Broadcast(this);
+    OnConversationFinishedNative.Broadcast(this);
 }
+
 
 // -----------------------------------------------------------------------------
 // Choose
@@ -303,16 +379,20 @@ bool UDialogueRunnerComponent::PassesRequire(const TMap<FName,FString>& Tags) co
 	return true;
 }
 
+
 // -----------------------------------------------------------------------------
-// ApplySetOrEvent  —  applies "set"/"require"/"goto"/quest tags
+// ApplySetOrEvent  —  applies "set"/"quest"/"goto"/custom tag events
 // -----------------------------------------------------------------------------
-void UDialogueRunnerComponent::ApplySetOrEvent(const TMap<FName, FString>& Tags) const
+void UDialogueRunnerComponent::ApplySetOrEvent(const TMap<FName,FString>& Tags) const
 {
-	// 1️⃣  Apply state variables via NarrativeStateStore as before
 	UNarrativeStateStore* Store = UNarrativeStateStore::Get(GetWorld());
 	if (!Store)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[ApplySetOrEvent] No NarrativeStateStore."));
 		return;
+	}
 
+	// --- 1️⃣ "set" assignments: set HasRing=true/false, simple ints/strings ----------
 	if (const FString* Set = Tags.Find("set"))
 	{
 		FString LHS, RHS;
@@ -321,15 +401,31 @@ void UDialogueRunnerComponent::ApplySetOrEvent(const TMap<FName, FString>& Tags)
 			LHS.TrimStartAndEndInline();
 			RHS.TrimStartAndEndInline();
 
-			if      (RHS.Equals("true",  ESearchCase::IgnoreCase))  Store->SetBool(*LHS, true);
-			else if (RHS.Equals("false", ESearchCase::IgnoreCase))  Store->SetBool(*LHS, false);
-			else if (RHS.IsNumeric())                               Store->SetInt (*LHS, FCString::Atoi(*RHS));
-			else                                                    Store->SetStr (*LHS, RHS);
+			if      (RHS.Equals("true",  ESearchCase::IgnoreCase))
+			{
+				Store->SetBool(*LHS, true);
+				UE_LOG(LogTemp, Log, TEXT("[ApplySetOrEvent] SetBool %s=true"), *LHS);
+			}
+			else if (RHS.Equals("false", ESearchCase::IgnoreCase))
+			{
+				Store->SetBool(*LHS, false);
+				UE_LOG(LogTemp, Log, TEXT("[ApplySetOrEvent] SetBool %s=false"), *LHS);
+			}
+			else if (RHS.IsNumeric())
+			{
+				Store->SetInt(*LHS, FCString::Atoi(*RHS));
+				UE_LOG(LogTemp, Log, TEXT("[ApplySetOrEvent] SetInt %s=%s"), *LHS, *RHS);
+			}
+			else
+			{
+				Store->SetStr(*LHS, RHS);
+				UE_LOG(LogTemp, Log, TEXT("[ApplySetOrEvent] SetStr %s=\"%s\""), *LHS, *RHS);
+			}
 		}
 	}
 
-	// 2️⃣  Quest integration ----------------------------------------------------
-	if (const UGameInstance* GI = UGameplayStatics::GetGameInstance(this))
+	// --- 2️⃣ Quest subsystem integration -----------------------------------
+	if (UGameInstance* GI = UGameplayStatics::GetGameInstance(this))
 	{
 		if (UNarrativeQuestSubsystem* Quests = GI->GetSubsystem<UNarrativeQuestSubsystem>())
 		{
@@ -337,26 +433,60 @@ void UDialogueRunnerComponent::ApplySetOrEvent(const TMap<FName, FString>& Tags)
 			{
 				const FName& Key = KVP.Key;
 				const FString& Value = KVP.Value;
-				const FName QuestName(*Value);
+				const FName QuestID(*Value);
+
+				// Helper to mirror quest state into the store as "QuestState_<QuestID>"
+				auto SetQuestStateVar = [&](const FString& StateString)
+				{
+					const FString VarName = FString::Printf(TEXT("QuestState_%s"), *QuestID.ToString());
+					Store->SetStr(*VarName, StateString);
+					UE_LOG(LogTemp, Log,
+						TEXT("[ApplySetOrEvent] SetStr %s=\"%s\""), *VarName, *StateString);
+				};
 
 				if (Key == "QuestStart")
-					Quests->StartQuest(QuestName);
+				{
+					Quests->StartQuest(QuestID);
+					SetQuestStateVar(TEXT("Started"));
+					UE_LOG(LogTemp, Log, TEXT("[ApplySetOrEvent] QuestStart -> %s"), *QuestID.ToString());
+				}
 				else if (Key == "QuestComplete")
-					Quests->CompleteQuest(QuestName);
+				{
+					Quests->CompleteQuest(QuestID);
+					SetQuestStateVar(TEXT("Completed"));
+					UE_LOG(LogTemp, Log, TEXT("[ApplySetOrEvent] QuestComplete -> %s"), *QuestID.ToString());
+				}
 				else if (Key == "QuestFail")
-					Quests->FailQuest(QuestName);
+				{
+					Quests->FailQuest(QuestID);
+					SetQuestStateVar(TEXT("Failed"));
+					UE_LOG(LogTemp, Log, TEXT("[ApplySetOrEvent] QuestFail -> %s"), *QuestID.ToString());
+				}
 				else if (Key == "QuestAbandon")
-					Quests->AbandonQuest(QuestName);
+				{
+					Quests->AbandonQuest(QuestID);
+					SetQuestStateVar(TEXT("Abandoned"));
+					UE_LOG(LogTemp, Log, TEXT("[ApplySetOrEvent] QuestAbandon -> %s"), *QuestID.ToString());
+				}
 			}
 		}
+		else
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[ApplySetOrEvent] No NarrativeQuestSubsystem on GameInstance."));
+		}
+	}
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[ApplySetOrEvent] No GameInstance for quest tags."));
 	}
 
-	// 3️⃣  Forward other tags to OnTag delegates as events for UI/gameplay
+	// --- 3️⃣ Forward all tags as events for UI/gameplay (if you want) -------
 	for (const auto& KVP : Tags)
 	{
 		OnTagNative.Broadcast(KVP.Key, KVP.Value);
 	}
 }
+
 
 void UDialogueRunnerComponent::ApplyTags(const TMap<FName,FString>& Tags)
 {
@@ -370,6 +500,81 @@ void UDialogueRunnerComponent::BeginDestroy()
 	OnChoicesNative.Clear();
 	OnTagNative.Clear();
 }
+
+void UDialogueRunnerComponent::DebugCurrentPage() const
+{
+    UE_LOG(LogTemp, Log, TEXT("===== Dialogue Debug: Current Page ====="));
+
+    if (!Current)
+    {
+        UE_LOG(LogTemp, Log, TEXT("No current page (Current == nullptr)."));
+        return;
+    }
+
+    UE_LOG(LogTemp, Log, TEXT("PageId: %s"), *Current->PageId.ToString());
+
+    // --- Lines ---------------------------------------------------------
+    UE_LOG(LogTemp, Log, TEXT("Lines:"));
+    for (int32 i = 0; i < Current->Lines.Num(); ++i)
+    {
+        const FNB_DialogueLine& Line = Current->Lines[i];
+
+        const FString* RequireExpr = Line.Tags.Find("require");
+        bool bPasses = true;
+        if (RequireExpr)
+        {
+            bPasses = PassesRequire(Line.Tags);
+        }
+
+        FString TagSummary;
+        for (const auto& KVP : Line.Tags)
+        {
+            TagSummary += FString::Printf(TEXT("%s=%s "),
+                *KVP.Key.ToString(), *KVP.Value);
+        }
+
+        UE_LOG(LogTemp, Log,
+            TEXT("  [Line %d] Speaker=%s  Text=\"%s\"  Require=\"%s\"  -> %s  Tags={%s}"),
+            i,
+            *Line.Speaker.ToString(),
+            *Line.Text.ToString(),
+            RequireExpr ? **RequireExpr : TEXT("<none>"),
+            bPasses ? TEXT("VISIBLE") : TEXT("HIDDEN"),
+            *TagSummary);
+    }
+
+    // --- Choices -------------------------------------------------------
+    UE_LOG(LogTemp, Log, TEXT("Choices:"));
+    for (int32 i = 0; i < Current->Choices.Num(); ++i)
+    {
+        const FNB_DialogueChoice& Choice = Current->Choices[i];
+
+        const FString* RequireExpr = Choice.Tags.Find("require");
+        bool bPasses = true;
+        if (RequireExpr)
+        {
+            bPasses = PassesRequire(Choice.Tags);
+        }
+
+        FString TagSummary;
+        for (const auto& KVP : Choice.Tags)
+        {
+            TagSummary += FString::Printf(TEXT("%s=%s "),
+                *KVP.Key.ToString(), *KVP.Value);
+        }
+
+        UE_LOG(LogTemp, Log,
+            TEXT("  [Choice %d] Text=\"%s\"  Require=\"%s\"  -> %s  Tags={%s}"),
+            i,
+            *Choice.Text.ToString(),
+            RequireExpr ? **RequireExpr : TEXT("<none>"),
+            bPasses ? TEXT("VISIBLE") : TEXT("HIDDEN"),
+            *TagSummary);
+    }
+
+    UE_LOG(LogTemp, Log, TEXT("===== End Dialogue Debug ====="));
+}
+
 
 void UDialogueRunnerComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {

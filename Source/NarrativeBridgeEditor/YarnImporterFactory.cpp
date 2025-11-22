@@ -1,5 +1,5 @@
 #include "YarnImporterFactory.h"
-#include "DialogueRunnerComponent.h"
+#include "ConversationMock.h"
 #include "Misc/FeedbackContext.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"

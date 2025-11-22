@@ -17,11 +17,12 @@ SDialogueMenu::~SDialogueMenu()
     {
         R->OnLineNative.RemoveAll(this);
         R->OnChoicesNative.RemoveAll(this);
-        R->OnConversationStarted.Clear();
-        R->OnConversationFinished.Clear();
-        Runner.Reset();
+        R->OnConversationFinishedNative.RemoveAll(this);
     }
+
+    Runner.Reset();
 }
+
 
 void SDialogueMenu::Clear()
 {
@@ -188,9 +189,10 @@ void SDialogueMenu::BindToRunner(UDialogueRunnerComponent* InRunner)
 
     if (UDialogueRunnerComponent* R = Runner.Get())
     {
-        R->OnLineNative.AddRaw(this, &SDialogueMenu::HandleOnLine);
-        R->OnChoicesNative.AddRaw(this, &SDialogueMenu::HandleOnChoices);
-        R->OnConversationFinishedNative.AddRaw(this, &SDialogueMenu::HandleConversationFinished); // ✅ new
+        // Use SharedThis(this) so the delegate holds a safe TSharedRef to the widget
+        R->OnLineNative.AddSP(SharedThis(this), &SDialogueMenu::HandleOnLine);
+        R->OnChoicesNative.AddSP(SharedThis(this), &SDialogueMenu::HandleOnChoices);
+        R->OnConversationFinishedNative.AddSP(SharedThis(this), &SDialogueMenu::HandleConversationFinished);
     }
 }
 
@@ -271,10 +273,6 @@ FReply SDialogueMenu::OnNextClicked()
     if (Runner.IsValid())
     {
         Runner->Advance();
-
-        if (!Runner->IsActive())   // add a tiny helper bool getter on runner
-            UE_LOG(LogTemp, Error, TEXT("Runner Inactive!"));
-            //SetMenuVisible(false);
     }
     return FReply::Handled();
 }
