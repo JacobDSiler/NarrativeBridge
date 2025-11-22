@@ -11,15 +11,26 @@
 #include "Engine/GameViewportClient.h"
 #include "Widgets/SWeakWidget.h"
 
+#if WITH_EDITOR
+#include "Toolkits/AssetEditorManager.h"
+#endif
+
 
 // --- global static definition ----------------------------------------------
 TSharedPtr<SDialogueMenu> UDialogueRunnerComponent::SharedDialogueMenu = nullptr;
 // ---------------------------------------------------------------------------
 
+#if WITH_EDITOR
+void UConversationMock::PreviewConversation()
+{
+        FAssetEditorManager::Get().OpenEditorForAsset(this);
+}
+#endif
+
 
 void UDialogueRunnerComponent::OnRegister()
 {
-	Super::OnRegister();
+        Super::OnRegister();
 
 	// -------------------------------------------------------------------------
 	// 1️⃣  Ensure we have some dialogue data so StartConversation never fails
