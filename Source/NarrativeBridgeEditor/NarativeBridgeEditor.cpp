@@ -35,6 +35,9 @@
 #include "InkImporterFactory.h"
 #include "JSONImporterFactory.h"
 #include "Factories/Factory.h"
+#include "ConversationAssetTypeActions.h"
+#include "ConversationGraphNodeFactory.h"
+#include "EdGraphUtilities.h"
 
 
 class IDetailCustomization;
@@ -126,10 +129,10 @@ public:
 
 		// Extend the main File menu
 		FToolMenuOwnerScoped OwnerScoped(this);
-		if (UToolMenus* TM = UToolMenus::Get())
-		{
-			UToolMenu* FileMenu = TM->ExtendMenu("LevelEditor.MainMenu.File");
-			FToolMenuSection& Section = FileMenu->AddSection("Narrative", FText::FromString("Narrative Bridge"));
+                if (UToolMenus* TM = UToolMenus::Get())
+                {
+                        UToolMenu* FileMenu = TM->ExtendMenu("LevelEditor.MainMenu.File");
+                        FToolMenuSection& Section = FileMenu->AddSection("Narrative", FText::FromString("Narrative Bridge"));
 
 			Section.AddMenuEntry(
 				"ImportYarn",
@@ -175,20 +178,38 @@ public:
 								*NewObj->GetName(), *Path);
 						}
 					}
-				}))
-			);
-		}
-	}
+                                }))
+                        );
+                }
 
-	virtual void ShutdownModule() override
-	{
-		UnregisterCustomizations();
-	}
+                NodeFactory = MakeShared<FConversationGraphNodeFactory>();
+                FEdGraphUtilities::RegisterVisualNodeFactory(NodeFactory);
 
-	void RegisterImporterFactories()
-	{
-		// Local static keeps it alive but scoped here
-		static const TArray<UClass*> NarrativeFactories = {
+                if (FModuleManager::Get().IsModuleLoaded("AssetTools"))
+                {
+                        RegisterAssetActions();
+                }
+        }
+
+        virtual void ShutdownModule() override
+        {
+                if (NodeFactory.IsValid())
+                {
+                        FEdGraphUtilities::UnregisterVisualNodeFactory(NodeFactory);
+                        NodeFactory.Reset();
+                }
+
+                if (FModuleManager::Get().IsModuleLoaded("AssetTools"))
+                {
+                        UnregisterAssetActions();
+                }
+                UnregisterCustomizations();
+        }
+
+        void RegisterImporterFactories()
+        {
+                // Local static keeps it alive but scoped here
+                static const TArray<UClass*> NarrativeFactories = {
 			UYarnImporterFactory::StaticClass(),
 			UInkImporterFactory::StaticClass(),
 			// UTwineImporterFactory::StaticClass(),
@@ -208,11 +229,32 @@ public:
 			PriorityBias += Step;
 			UE_LOG(LogTemp, Log, TEXT("Registered %s @ %d"),
 				   *FactoryClass->GetName(), FactoryCDO->ImportPriority);
-		}
-	}
+                }
+        }
+
+        void RegisterAssetActions()
+        {
+                IAssetTools& AssetTools = FModuleManager::LoadModuleChecked<FAssetToolsModule>("AssetTools").Get();
+                TSharedRef<IAssetTypeActions> Action = MakeShared<FConversationAssetTypeActions>();
+                AssetTools.RegisterAssetTypeActions(Action);
+                RegisteredAssetActions.Add(Action);
+        }
+
+        void UnregisterAssetActions()
+        {
+                if (FAssetToolsModule* AssetToolsModule = FModuleManager::GetModulePtr<FAssetToolsModule>("AssetTools"))
+                {
+                        IAssetTools& AssetTools = AssetToolsModule->Get();
+                        for (const TSharedRef<IAssetTypeActions>& Action : RegisteredAssetActions)
+                        {
+                                AssetTools.UnregisterAssetTypeActions(Action);
+                        }
+                }
+                RegisteredAssetActions.Empty();
+        }
 
 private:
-	// ---------------------------------------------------------------------
+        // ---------------------------------------------------------------------
 
 	void OnModulesChanged(FName ModuleName, EModuleChangeReason Reason)
 	{
@@ -255,11 +297,13 @@ private:
 				*ClassName.ToString());
 		}
 
-		bRegistered = false;
-	}
+                bRegistered = false;
+        }
 
 private:
-	bool bRegistered = false;
+        bool bRegistered = false;
+        TSharedPtr<FConversationGraphNodeFactory> NodeFactory;
+        TArray<TSharedRef<IAssetTypeActions>> RegisteredAssetActions;
 };
 
 IMPLEMENT_MODULE(FNarrativeBridgeEditorModule, NarrativeBridgeEditor)

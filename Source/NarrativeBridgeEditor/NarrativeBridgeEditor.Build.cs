@@ -14,6 +14,10 @@ public class NarrativeBridgeEditor : ModuleRules
             "Slate",
             "SlateCore",
             "UnrealEd",
+            "Kismet",
+            "GraphEditor",
+            "EditorStyle",
+            "ApplicationCore",
             "PropertyEditor",
             "AssetTools",
             "EditorSubsystem",
@@ -22,6 +26,9 @@ public class NarrativeBridgeEditor : ModuleRules
             "Json",           // for JSON parsing
             "JsonUtilities",  // for JSON serializer
             "XmlParser",      // if you still import XML-based formats
+            "Projects",
+            "ToolWidgets",
+            "InputCore",
             "NarrativeBridge"
         });
     }
