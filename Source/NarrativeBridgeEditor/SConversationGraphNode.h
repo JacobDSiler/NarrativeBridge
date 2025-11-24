@@ -4,7 +4,6 @@
 #include "SGraphNode.h"
 
 class UConversationGraphNode;
-class SMultiLineEditableTextBox;
 
 /** Slate representation of a conversation graph node. */
 class SConversationGraphNode : public SGraphNode

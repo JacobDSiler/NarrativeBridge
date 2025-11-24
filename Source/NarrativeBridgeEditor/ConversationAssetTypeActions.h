@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "AssetToolsModule.h"
+#include "AssetTypeActions/AssetTypeActions_Base.h"
 
 class FConversationAssetEditor;
 class UConversationMock;

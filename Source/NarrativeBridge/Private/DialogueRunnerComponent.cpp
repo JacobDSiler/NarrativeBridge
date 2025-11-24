@@ -14,6 +14,7 @@
 #if WITH_EDITOR
 #include "Editor.h"
 #include "Subsystems/AssetEditorSubsystem.h"
+#include "Toolkits/AssetEditorManager.h"
 #endif
 
 
@@ -24,15 +25,21 @@ TSharedPtr<SDialogueMenu> UDialogueRunnerComponent::SharedDialogueMenu = nullptr
 #if WITH_EDITOR
 void UConversationMock::PreviewConversation()
 {
-        if (GEditor)
+    if (GEditor)
+    {
+        if (UAssetEditorSubsystem* AssetEditorSubsystem = 
+            GEditor->GetEditorSubsystem<UAssetEditorSubsystem>())
         {
-                if (UAssetEditorSubsystem* AssetEditorSubsystem = GEditor->GetEditorSubsystem<UAssetEditorSubsystem>())
-                {
-                        AssetEditorSubsystem->OpenEditorForAsset(this);
-                }
+            AssetEditorSubsystem->OpenEditorForAsset(this);
+            return;
         }
+    }
+
+    // Fallback
+    FAssetEditorManager::Get().OpenEditorForAsset(this);
 }
 #endif
+
 
 
 void UDialogueRunnerComponent::OnRegister()

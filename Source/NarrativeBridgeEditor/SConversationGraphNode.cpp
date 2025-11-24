@@ -39,14 +39,7 @@ void SConversationGraphNode::UpdateGraphNode()
                         .AutoHeight()
                         [
                                 SNew(STextBlock)
-                                .Text_Lambda([this]()
-                                {
-                                        if (GraphNode)
-                                        {
-                                                return GraphNode->GetNodeTitle(ENodeTitleType::FullTitle);
-                                        }
-                                        return FText::GetEmpty();
-                                })
+                                .Text(this, &SConversationGraphNode::GetNodeTitle)
                                 .TextStyle(FAppStyle::Get(), "Graph.Node.NodeTitle")
                         ]
                         + SVerticalBox::Slot()

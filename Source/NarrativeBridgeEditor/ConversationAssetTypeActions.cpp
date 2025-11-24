@@ -3,6 +3,7 @@
 #include "ConversationAssetEditor.h"
 #include "DialogueRunnerComponent.h"
 #include "Toolkits/IToolkitHost.h"
+#include "Toolkits/AssetEditorManager.h"
 
 FText FConversationAssetTypeActions::GetName() const
 {
