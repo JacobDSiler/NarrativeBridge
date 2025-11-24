@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Toolkits/AssetEditorToolkit.h"
 #include "DialogueRunnerComponent.h"
+#include "NarrativeQuestSubsystem.h"
 
 class UConversationGraph;
 class UConversationGraphNode;
