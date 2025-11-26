@@ -4,29 +4,56 @@
 #include "EdGraph/EdGraphNode.h"
 #include "ConversationGraphNode.generated.h"
 
-/** Editor representation of a dialogue page. */
+/**
+ * A single node in the Conversation Graph Editor.
+ * Holds dialogue preview text + page ID + speaker + tags.
+ * Pins: Exec In / Exec Out.
+ */
 UCLASS()
-class NARRATIVEBRIDGEEDITOR_API UConversationGraphNode : public UEdGraphNode
+class UConversationGraphNode : public UEdGraphNode
 {
         GENERATED_BODY()
+
 public:
-        UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Conversation")
+
+        /** ID of the dialogue page this node represents */
+        UPROPERTY()
         FName PageId;
 
-        UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Conversation")
+        /** Speaker name shown in preview/editor */
+        UPROPERTY()
         FName Speaker;
 
-        UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Conversation", meta=(MultiLine="true"))
+        /** First line of text on this page (preview aid) */
+        UPROPERTY()
         FString DialogueText;
 
-        UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Conversation")
+        /** Tags attached to the page (summary only) */
+        UPROPERTY()
         FString TagSummary;
 
-        UPROPERTY(VisibleAnywhere, Category="Conversation")
+        /** Highlighted when preview selects this page */
+        UPROPERTY()
         bool bIsActiveNode = false;
+        
 
+
+
+public:
+
+        // ─────────────────────────────────────────────
+        // Required EdGraphNode overrides
+        // ─────────────────────────────────────────────
+
+        /** Creates the input/output pins */
         virtual void AllocateDefaultPins() override;
-        virtual FText GetNodeTitle(ENodeTitleType::Type TitleType) const override;
-        virtual FText GetTooltipText() const override;
-};
 
+        /** Title shown on the Slate node */
+        virtual FText GetNodeTitle(ENodeTitleType::Type TitleType) const override;
+
+        /** Highlights the node when active in preview */
+        virtual FLinearColor GetNodeTitleColor() const override
+        {
+                return bIsActiveNode ? FLinearColor::Yellow : FLinearColor::White;
+        }
+};

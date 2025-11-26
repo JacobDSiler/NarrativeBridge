@@ -3,13 +3,19 @@
 #include "CoreMinimal.h"
 #include "Toolkits/AssetEditorToolkit.h"
 #include "DialogueRunnerComponent.h"
-#include "NarrativeQuestSubsystem.h"
+#include "NarrativeQuestSubsystem.h"   // for FQuestRuntimeState, EQuestStageState
+#include "NarrativePreviewQuestStore.h"
 
+
+class UNarrativePreviewQuestStore;
 class UConversationGraph;
 class UConversationGraphNode;
 class UConversationMock;
-class UNarrativeQuestSubsystem;
 class UNarrativeStateStore;
+class UNarrativePreviewQuestStore;
+struct FQuestRuntimeState;
+enum class EQuestStageState : uint8;
+
 
 struct FConversationPreviewEntry
 {
@@ -22,7 +28,7 @@ class FConversationAssetEditor : public FAssetEditorToolkit, public FGCObject
 {
 public:
         FConversationAssetEditor();
-        virtual ~FConversationAssetEditor();
+        virtual ~FConversationAssetEditor() override;
 
         void InitConversationEditor(UConversationMock* InConversation, const EToolkitMode::Type Mode, const TSharedPtr<IToolkitHost>& InitToolkitHost);
 
@@ -70,6 +76,9 @@ private:
         FText GetStrStateText() const;
         FText GetQuestStateText() const;
 
+        UNarrativePreviewQuestStore* PreviewStateStore = nullptr;
+
+
 private:
         static const FName GraphTabId;
         static const FName PreviewTabId;
@@ -96,8 +105,7 @@ private:
         TMap<FName, FString> PreviewStrVars;
         TMap<FName, FQuestRuntimeState> PreviewQuestStates;
 
-        UNarrativeStateStore* PreviewStateStore = nullptr;
-        UNarrativeQuestSubsystem* PreviewQuestSubsystem = nullptr;
+
         TArray<FNB_DialogueChoice> CurrentChoices;
         FString CurrentTagSummary;
 };

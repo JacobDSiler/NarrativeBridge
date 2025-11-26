@@ -5,24 +5,19 @@
 
 class UConversationGraphNode;
 
-/** Slate representation of a conversation graph node. */
+/** Slate representation of a conversation graph node (no pins yet, crash-safe). */
 class SConversationGraphNode : public SGraphNode
 {
 public:
-        SLATE_BEGIN_ARGS(SConversationGraphNode){}
+        SLATE_BEGIN_ARGS(SConversationGraphNode) {}
         SLATE_END_ARGS()
 
         void Construct(const FArguments& InArgs, UConversationGraphNode* InNode);
 
+        // SGraphNode
         virtual void UpdateGraphNode() override;
 
 protected:
-        virtual TSharedRef<SWidget> CreateNodeContentArea() override;
-        virtual const FSlateBrush* GetShadowBrush(bool bSelected) const override;
+        FText GetNodeTitle() const;
         FSlateColor GetBorderColor() const;
-        void HandleDialogueCommitted(const FText& NewText, ETextCommit::Type CommitType);
-
-private:
-        TSharedPtr<SMultiLineEditableTextBox> DialogueTextWidget;
 };
-

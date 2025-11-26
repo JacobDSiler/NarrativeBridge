@@ -1,0 +1,88 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "NarrativeQuestSubsystem.h"
+#include "UObject/NoExportTypes.h"
+//#include "NarrativeQuestSubsystem.h" // for EQuestStageState and FQuestRuntimeState
+#include "NarrativePreviewQuestStore.generated.h"
+
+
+/**
+ * Editor-only preview quest store.
+ * Lets asset editors simulate quest lifecycle without requiring a GameInstanceSubsystem.
+ */
+UCLASS()
+class NARRATIVEBRIDGEEDITOR_API UNarrativePreviewQuestStore : public UObject
+{
+	GENERATED_BODY()
+
+public:
+
+	/** Starts (or restarts) a quest by id */
+	void StartQuest(FName QuestID);
+
+	/** Marks the quest complete */
+	void CompleteQuest(FName QuestID);
+
+	/** Marks the quest failed */
+	void FailQuest(FName QuestID);
+
+	/** Abandons / cancels a quest */
+	void AbandonQuest(FName QuestID);
+
+	/** Retrieve current status */
+	EQuestStageState GetQuestState(FName QuestID) const;
+
+	// Get the Nide Title
+	FText GetNodeTitle() const;
+
+	/** Access all quest states (for UI/debugging) */
+	const TMap<FName, FQuestRuntimeState>& GetQuestStates() const { return QuestStates; }
+
+	/** Debug print to log */
+	void DebugPrintQuests() const;
+
+private:
+
+	/** Map of active quest states keyed by quest ID */
+	TMap<FName, FQuestRuntimeState> QuestStates;
+
+public:
+	
+	// Set variables
+	void SetBool(FName Name, bool bValue)      { BoolVars.FindOrAdd(Name) = bValue; }
+	void SetInt(FName Name, int32 Value)       { IntVars.FindOrAdd(Name) = Value; }
+	void SetStr(FName Name, const FString& V)  { StrVars.FindOrAdd(Name) = V; }
+
+	// Runtime evaluate rule syntax (already existed in your earlier code)
+	void Evaluate(const FString& CommandText);
+	
+	// Get variables
+	bool GetBool(FName Name) const
+	{
+		if (const bool* V = BoolVars.Find(Name)) return *V;
+		return false;
+	}
+
+	int32 GetInt(FName Name) const
+	{
+		if (const int32* V = IntVars.Find(Name)) return *V;
+		return 0;
+	}
+
+	FString GetStr(FName Name) const
+	{
+		if (const FString* V = StrVars.Find(Name)) return *V;
+		return FString();
+	}
+
+	
+	UPROPERTY()
+	TMap<FName, bool> BoolVars;
+
+	UPROPERTY()
+	TMap<FName, int32> IntVars;
+
+	UPROPERTY()
+	TMap<FName, FString> StrVars;
+};

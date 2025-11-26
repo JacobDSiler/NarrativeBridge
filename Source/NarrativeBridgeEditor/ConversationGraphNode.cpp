@@ -1,25 +1,31 @@
 #include "ConversationGraphNode.h"
+#include "EdGraph/EdGraphPin.h"
 
-#include "ConversationGraphSchema.h"
+static const FName ConversationExecPin(TEXT("ConversationExec"));
 
 void UConversationGraphNode::AllocateDefaultPins()
 {
-        CreatePin(EGPD_Input, UConversationGraphSchema::PC_ConversationFlow, TEXT("In"));
-        CreatePin(EGPD_Output, UConversationGraphSchema::PC_ConversationFlow, TEXT("Out"));
+	UEdGraphPin* InPin = CreatePin(
+		EGPD_Input,
+		ConversationExecPin,
+		TEXT("In")
+	);
+
+	UEdGraphPin* OutPin = CreatePin(
+		EGPD_Output,
+		ConversationExecPin,
+		TEXT("Out")
+	);
+
+	check(InPin && OutPin);
 }
 
 FText UConversationGraphNode::GetNodeTitle(ENodeTitleType::Type TitleType) const
 {
-        if (TitleType == ENodeTitleType::FullTitle)
-        {
-                return FText::FromString(PageId.IsNone() ? FString(TEXT("Page")) : PageId.ToString());
-        }
+	if (!DialogueText.IsEmpty())
+	{
+		return FText::FromString(DialogueText);
+	}
 
-        return FText::FromString(Speaker.IsNone() ? DialogueText : FString::Printf(TEXT("%s: %s"), *Speaker.ToString(), *DialogueText));
+	return FText::FromName(PageId);
 }
-
-FText UConversationGraphNode::GetTooltipText() const
-{
-        return FText::FromString(DialogueText);
-}
-

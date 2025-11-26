@@ -14,7 +14,6 @@
 #if WITH_EDITOR
 #include "Editor.h"
 #include "Subsystems/AssetEditorSubsystem.h"
-#include "Toolkits/AssetEditorManager.h"
 #endif
 
 
@@ -36,7 +35,7 @@ void UConversationMock::PreviewConversation()
     }
 
     // Fallback
-    FAssetEditorManager::Get().OpenEditorForAsset(this);
+    //FAssetEditorManager::Get().OpenEditorForAsset(this);
 }
 #endif
 

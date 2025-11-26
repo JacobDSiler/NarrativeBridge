@@ -6,29 +6,40 @@ public class NarrativeBridgeEditor : ModuleRules
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
+        PublicIncludePaths.AddRange(new string[] {
+            "NarrativeBridge/Public"
+        });
+        
         PrivateDependencyModuleNames.AddRange(new string[]
         {
             "Core",
             "CoreUObject",
             "Engine",
+            "InputCore",
+
             "Slate",
             "SlateCore",
-            "UnrealEd",
-            "Kismet",
-            "GraphEditor",
             "EditorStyle",
+            "ToolWidgets",
             "ApplicationCore",
+
+            "UnrealEd",
+            "GraphEditor",
+            "Kismet",
+            "ToolMenus",
             "PropertyEditor",
             "AssetTools",
             "EditorSubsystem",
-            "ToolMenus",
             "DesktopPlatform",
-            "Json",           // for JSON parsing
-            "JsonUtilities",  // for JSON serializer
-            "XmlParser",      // if you still import XML-based formats
+            
+            "Kismet",       // <-- REQUIRED
+            "KismetCompiler", // (optional, but often needed)
+
+            "Json",
+            "JsonUtilities",
+            "XmlParser",
             "Projects",
-            "ToolWidgets",
-            "InputCore",
+
             "NarrativeBridge"
         });
     }

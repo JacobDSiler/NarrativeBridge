@@ -1,117 +1,85 @@
 #include "SConversationGraphNode.h"
-
 #include "ConversationGraphNode.h"
-#include "ConversationGraphSchema.h"
+
 #include "SlateOptMacros.h"
 #include "Styling/AppStyle.h"
 #include "Widgets/Layout/SBorder.h"
-#include "Widgets/Layout/SBox.h"
+#include "Widgets/SBoxPanel.h"
 #include "Widgets/Text/STextBlock.h"
-#include "Widgets/Input/SMultiLineEditableTextBox.h"
 
 void SConversationGraphNode::Construct(const FArguments& InArgs, UConversationGraphNode* InNode)
 {
-        GraphNode = InNode;
-        UpdateGraphNode();
+    GraphNode = InNode;
+    UpdateGraphNode();
 }
 
 void SConversationGraphNode::UpdateGraphNode()
 {
-        InputPins.Empty();
-        OutputPins.Empty();
-        RightNodeBox.Reset();
-        LeftNodeBox.Reset();
+    InputPins.Empty();
+    OutputPins.Empty();
+    RightNodeBox.Reset();
+    LeftNodeBox.Reset();
 
-        SetupErrorReporting();
+    SetupErrorReporting();
+    this->ContentScale.Bind(this, &SGraphNode::GetContentScale);
 
-        this->ContentScale.Bind(this, &SGraphNode::GetContentScale);
-
-        // Create main node UI
-        this->GetOrAddSlot(ENodeZone::Center)
+    // Simple crash-safe node UI (no pins yet)
+    this->GetOrAddSlot(ENodeZone::Center)
+    [
+        SNew(SBorder)
+        .BorderImage(FAppStyle::GetBrush("Graph.Node.Body"))
+        .BorderBackgroundColor(this, &SConversationGraphNode::GetBorderColor)
+        .Padding(4.0f)
         [
-                SNew(SBorder)
-                .BorderImage(FAppStyle::GetBrush("Graph.Node.Body"))
-                .BorderBackgroundColor(this, &SConversationGraphNode::GetBorderColor)
-                .Padding(4.0f)
-                [
-                        SNew(SVerticalBox)
-                        + SVerticalBox::Slot()
-                        .AutoHeight()
-                        [
-                                SNew(STextBlock)
-                                .Text(this, &SConversationGraphNode::GetNodeTitle)
-                                .TextStyle(FAppStyle::Get(), "Graph.Node.NodeTitle")
-                        ]
-                        + SVerticalBox::Slot()
-                        .AutoHeight()
-                        [
-                                SNew(STextBlock)
-                                .Text_Lambda([this]()
-                                {
-                                        if (UConversationGraphNode* ConvNode = Cast<UConversationGraphNode>(GraphNode))
-                                        {
-                                                return FText::FromString(ConvNode->Speaker.ToString());
-                                        }
-                                        return FText::GetEmpty();
-                                })
-                                .TextStyle(FAppStyle::Get(), "Graph.Node.NodeTitle")
-                        ]
-                        + SVerticalBox::Slot()
-                        .AutoHeight()
-                        [
-                                SAssignNew(DialogueTextWidget, SMultiLineEditableTextBox)
-                                .Text_Lambda([this]()
-                                {
-                                        if (UConversationGraphNode* ConvNode = Cast<UConversationGraphNode>(GraphNode))
-                                        {
-                                                return FText::FromString(ConvNode->DialogueText);
-                                        }
-                                        return FText::GetEmpty();
-                                })
-                                .OnTextCommitted(this, &SConversationGraphNode::HandleDialogueCommitted)
-                        ]
-                ]
-        ];
+            SNew(SVerticalBox)
+            + SVerticalBox::Slot()
+            .AutoHeight()
+            [
+                SNew(STextBlock)
+                .Text(this, &SConversationGraphNode::GetNodeTitle)
+                .TextStyle(FAppStyle::Get(), "Graph.Node.NodeTitle")
+            ]
+            + SVerticalBox::Slot()
+            .AutoHeight()
+            [
+                SNew(STextBlock)
+                .Text_Lambda([this]()
+                {
+                    if (UConversationGraphNode* ConvNode = Cast<UConversationGraphNode>(GraphNode))
+                    {
+                        return FText::FromString(ConvNode->DialogueText);
+                    }
+                    return FText::GetEmpty();
+                })
+            ]
+        ]
+    ];
 
-        CreatePinWidgets();
+    // ❌ IMPORTANT: DO NOT CALL CreatePinWidgets() YET
+    // We will reintroduce pins once the graph is stable.
 }
 
-TSharedRef<SWidget> SConversationGraphNode::CreateNodeContentArea()
+FText SConversationGraphNode::GetNodeTitle() const
 {
-        return SGraphNode::CreateNodeContentArea();
-}
-
-const FSlateBrush* SConversationGraphNode::GetShadowBrush(bool bSelected) const
-{
-        if (const UConversationGraphNode* ConvNode = Cast<UConversationGraphNode>(GraphNode))
+    if (UConversationGraphNode* ConvNode = Cast<UConversationGraphNode>(GraphNode))
+    {
+        if (!ConvNode->PageId.IsNone())
         {
-            if (ConvNode->bIsActiveNode)
-            {
-                    return FAppStyle::GetBrush("Graph.Node.ShadowSelected");
-            }
+            return FText::FromName(ConvNode->PageId);
         }
+    }
 
-        return SGraphNode::GetShadowBrush(bSelected);
+    return FText::FromString(TEXT("Conversation Node"));
 }
 
 FSlateColor SConversationGraphNode::GetBorderColor() const
 {
-        if (const UConversationGraphNode* ConvNode = Cast<UConversationGraphNode>(GraphNode))
-        {
-                if (ConvNode->bIsActiveNode)
-                {
-                        return FSlateColor(FLinearColor(0.2f, 0.6f, 1.0f));
-                }
-        }
-        return FSlateColor::UseForeground();
-}
+    if (UConversationGraphNode* ConvNode = Cast<UConversationGraphNode>(GraphNode))
+    {
+        return ConvNode->bIsActiveNode
+            ? FSlateColor(FLinearColor::Yellow)
+            : FSlateColor(FLinearColor::White);
+    }
 
-void SConversationGraphNode::HandleDialogueCommitted(const FText& NewText, ETextCommit::Type /*CommitType*/)
-{
-        if (UConversationGraphNode* ConvNode = Cast<UConversationGraphNode>(GraphNode))
-        {
-                ConvNode->Modify();
-                ConvNode->DialogueText = NewText.ToString();
-        }
+    return FSlateColor(FLinearColor::White);
 }
-

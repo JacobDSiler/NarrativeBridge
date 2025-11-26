@@ -10,10 +10,9 @@
 #include "EditorStyleSet.h"
 #include "Framework/Docking/TabManager.h"
 #include "Framework/MultiBox/MultiBoxBuilder.h"
-#include "NarrativeQuestSubsystem.h"
-#include "NarrativeStateStore.h"
 #include "ScopedTransaction.h"
-#include "SGraphEditor.h"
+#include "GraphEditor.h"
+#include "NarrativePreviewQuestStore.h"
 #include "Styling/AppStyle.h"
 #include "Widgets/Docking/SDockTab.h"
 #include "Widgets/Layout/SBorder.h"
@@ -24,6 +23,9 @@
 #include "Widgets/Text/STextBlock.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Views/SListView.h"
+#include "NarrativePreviewQuestStore.h"
+#include "NarrativeQuestSubsystem.h"   // for FQuestRuntimeState + EQuestStageState
+
 
 const FName FConversationAssetEditor::GraphTabId(TEXT("ConversationEditor_Graph"));
 const FName FConversationAssetEditor::PreviewTabId(TEXT("ConversationEditor_Preview"));
@@ -31,9 +33,8 @@ const FName FConversationAssetEditor::StateTabId(TEXT("ConversationEditor_State"
 
 FConversationAssetEditor::FConversationAssetEditor()
 {
-        PreviewStateStore = NewObject<UNarrativeStateStore>(GetTransientPackage());
-        PreviewQuestSubsystem = NewObject<UNarrativeQuestSubsystem>(GetTransientPackage());
 }
+
 
 FConversationAssetEditor::~FConversationAssetEditor()
 {
@@ -44,7 +45,7 @@ void FConversationAssetEditor::AddReferencedObjects(FReferenceCollector& Collect
         Collector.AddReferencedObject(Conversation);
         Collector.AddReferencedObject(ConversationGraph);
         Collector.AddReferencedObject(PreviewStateStore);
-        Collector.AddReferencedObject(PreviewQuestSubsystem);
+//        Collector.AddReferencedObject(PreviewQuestSubsystem);
 }
 
 FText FConversationAssetEditor::GetBaseToolkitName() const
@@ -223,7 +224,7 @@ void FConversationAssetEditor::SyncGraphBackToConversation()
                                         }
                                         else
                                         {
-                                                Page.Lines[0].Speaker = ConvNode->Speaker;
+                                                Page.Lines[0].Speaker = FName(ConvNode->Speaker);
                                                 Page.Lines[0].Text = FText::FromString(ConvNode->DialogueText);
                                         }
                                 }
@@ -234,11 +235,12 @@ void FConversationAssetEditor::SyncGraphBackToConversation()
 
 void FConversationAssetEditor::BindGraphEvents()
 {
-        const FGraphEditorEvents GraphEvents;
+        SGraphEditor::FGraphEditorEvents GraphEvents;
+
         GraphEditorWidget = SNew(SGraphEditor)
-                .AdditionalCommands(MakeShared<FUICommandList>())
-                .GraphToEdit(ConversationGraph)
-                .GraphEvents(GraphEvents);
+            .AdditionalCommands(MakeShared<FUICommandList>())
+            .GraphToEdit(ConversationGraph)
+            .GraphEvents(GraphEvents);
 }
 
 TSharedRef<SDockTab> FConversationAssetEditor::SpawnGraphTab(const FSpawnTabArgs& Args)
@@ -411,8 +413,7 @@ void FConversationAssetEditor::StartPreviewFromStart()
         PreviewState.CurrentPageId = Conversation->StartPageId;
         PreviewState.LineIndex = 0;
         PreviewState.bActive = true;
-        PreviewStateStore = NewObject<UNarrativeStateStore>(GetTransientPackage());
-        PreviewQuestSubsystem = NewObject<UNarrativeQuestSubsystem>(GetTransientPackage());
+        PreviewStateStore = NewObject<UNarrativePreviewQuestStore>(Conversation);
         PreviewBoolVars.Empty();
         PreviewIntVars.Empty();
         PreviewStrVars.Empty();
@@ -442,8 +443,8 @@ void FConversationAssetEditor::StartPreviewFromSelection()
                         PreviewState.CurrentPageId = Node->PageId;
                         PreviewState.LineIndex = 0;
                         PreviewState.bActive = true;
-                        PreviewStateStore = NewObject<UNarrativeStateStore>(GetTransientPackage());
-                        PreviewQuestSubsystem = NewObject<UNarrativeQuestSubsystem>(GetTransientPackage());
+                        PreviewStateStore = NewObject<UNarrativePreviewQuestStore>(GetTransientPackage());
+//                        PreviewQuestSubsystem = NewObject<UNarrativePreviewQuestStore>(GetTransientPackage());
                         PreviewAdvance();
                         return;
                 }
@@ -464,7 +465,11 @@ bool FConversationAssetEditor::PassesRequire(const TMap<FName, FString>& Tags) c
 {
         if (const FString* Require = Tags.Find("require"))
         {
-                return PreviewStateStore ? PreviewStateStore->Evaluate(*Require) : true;
+                if (PreviewStateStore)
+                {
+                        PreviewStateStore->Evaluate(*Require);
+                }
+                return true;
         }
         return true;
 }
@@ -472,10 +477,9 @@ bool FConversationAssetEditor::PassesRequire(const TMap<FName, FString>& Tags) c
 void FConversationAssetEditor::ApplySetOrEvent(const TMap<FName, FString>& Tags)
 {
         if (!PreviewStateStore)
-        {
                 return;
-        }
 
+        // ---------- STATE ----------
         if (const FString* Set = Tags.Find("set"))
         {
                 FString LHS, RHS;
@@ -484,50 +488,35 @@ void FConversationAssetEditor::ApplySetOrEvent(const TMap<FName, FString>& Tags)
                         LHS.TrimStartAndEndInline();
                         RHS.TrimStartAndEndInline();
 
-                        if      (RHS.Equals("true",  ESearchCase::IgnoreCase))  { PreviewStateStore->SetBool(*LHS, true);  PreviewBoolVars.FindOrAdd(*LHS) = true; }
-                        else if (RHS.Equals("false", ESearchCase::IgnoreCase))  { PreviewStateStore->SetBool(*LHS, false); PreviewBoolVars.FindOrAdd(*LHS) = false; }
-                        else if (RHS.IsNumeric())                               { PreviewStateStore->SetInt (*LHS, FCString::Atoi(*RHS)); PreviewIntVars.FindOrAdd(*LHS) = FCString::Atoi(*RHS); }
-                        else                                                    { PreviewStateStore->SetStr (*LHS, RHS); PreviewStrVars.FindOrAdd(*LHS) = RHS; }
+                        if      (RHS.Equals("true",  ESearchCase::IgnoreCase))  { PreviewStateStore->SetBool(*LHS, true); }
+                        else if (RHS.Equals("false", ESearchCase::IgnoreCase))  { PreviewStateStore->SetBool(*LHS, false); }
+                        else if (RHS.IsNumeric())                               { PreviewStateStore->SetInt (*LHS, FCString::Atoi(*RHS)); }
+                        else                                                    { PreviewStateStore->SetStr (*LHS, RHS); }
                 }
         }
 
-        if (PreviewQuestSubsystem)
+        // ---------- QUEST EVENTS ----------
+        if (PreviewStateStore)
         {
                 for (const auto& KVP : Tags)
                 {
                         const FName& Key = KVP.Key;
-                        const FString& Value = KVP.Value;
-                        const FName QuestName(*Value);
+                        const FName QuestName(*KVP.Value);
 
-                        if (Key == "QuestStart")
-                        {
-                                PreviewQuestSubsystem->StartQuest(QuestName);
-                                PreviewQuestStates.FindOrAdd(QuestName).State = EQuestStageState::Started;
-                        }
-                        else if (Key == "QuestComplete")
-                        {
-                                PreviewQuestSubsystem->CompleteQuest(QuestName);
-                                PreviewQuestStates.FindOrAdd(QuestName).State = EQuestStageState::Completed;
-                        }
-                        else if (Key == "QuestFail")
-                        {
-                                PreviewQuestSubsystem->FailQuest(QuestName);
-                                PreviewQuestStates.FindOrAdd(QuestName).State = EQuestStageState::Failed;
-                        }
-                        else if (Key == "QuestAbandon")
-                        {
-                                PreviewQuestSubsystem->AbandonQuest(QuestName);
-                                PreviewQuestStates.FindOrAdd(QuestName).State = EQuestStageState::Abandoned;
-                        }
+                        if      (Key == "QuestStart")    PreviewStateStore->StartQuest(QuestName);
+                        else if (Key == "QuestComplete") PreviewStateStore->CompleteQuest(QuestName);
+                        else if (Key == "QuestFail")     PreviewStateStore->FailQuest(QuestName);
+                        else if (Key == "QuestAbandon")  PreviewStateStore->AbandonQuest(QuestName);
                 }
         }
 
+
+        // ---------- TAG SUMMARY UI ----------
         CurrentTagSummary.Reset();
         for (const auto& Pair : Tags)
-        {
                 CurrentTagSummary += FString::Printf(TEXT("%s=%s; "), *Pair.Key.ToString(), *Pair.Value);
-        }
 }
+
 
 void FConversationAssetEditor::PreviewAdvance()
 {
@@ -686,59 +675,72 @@ FText FConversationAssetEditor::GetTagSummaryText() const
 
 FText FConversationAssetEditor::GetBoolStateText() const
 {
-        FString Output;
-        for (const auto& Pair : PreviewBoolVars)
+        if (!PreviewStateStore)
+                return FText::FromString("(none)");
+
+        FString Out;
+
+        for (auto& Pair : PreviewStateStore->BoolVars)
         {
-                Output += FString::Printf(TEXT("%s = %s\n"), *Pair.Key.ToString(), Pair.Value ? TEXT("true") : TEXT("false"));
+                Out += FString::Printf(TEXT("%s = %s\n"),
+                    *Pair.Key.ToString(),
+                    Pair.Value ? TEXT("true") : TEXT("false"));
         }
-        if (Output.IsEmpty())
-        {
-                Output = TEXT("(none)");
-        }
-        return FText::FromString(Output);
+
+        return Out.IsEmpty() ? FText::FromString("(none)") : FText::FromString(Out);
 }
+
 
 FText FConversationAssetEditor::GetIntStateText() const
 {
-        FString Output;
-        for (const auto& Pair : PreviewIntVars)
+        if (!PreviewStateStore)
+                return FText::FromString("(none)");
+
+        FString Out;
+        for (auto& Pair : PreviewStateStore->IntVars)
         {
-                Output += FString::Printf(TEXT("%s = %d\n"), *Pair.Key.ToString(), Pair.Value);
+                Out += FString::Printf(TEXT("%s = %d\n"),
+                    *Pair.Key.ToString(),
+                    Pair.Value);
         }
-        if (Output.IsEmpty())
-        {
-                Output = TEXT("(none)");
-        }
-        return FText::FromString(Output);
+
+        return Out.IsEmpty() ? FText::FromString("(none)") : FText::FromString(Out);
 }
+
 
 FText FConversationAssetEditor::GetStrStateText() const
 {
-        FString Output;
-        for (const auto& Pair : PreviewStrVars)
+        if (!PreviewStateStore)
+                return FText::FromString("(none)");
+
+        FString Out;
+        for (auto& Pair : PreviewStateStore->StrVars)
         {
-                Output += FString::Printf(TEXT("%s = %s\n"), *Pair.Key.ToString(), *Pair.Value);
+                Out += FString::Printf(TEXT("%s = %s\n"),
+                    *Pair.Key.ToString(),
+                    *Pair.Value);
         }
-        if (Output.IsEmpty())
-        {
-                Output = TEXT("(none)");
-        }
-        return FText::FromString(Output);
+
+        return Out.IsEmpty() ? FText::FromString("(none)") : FText::FromString(Out);
 }
+
 
 FText FConversationAssetEditor::GetQuestStateText() const
 {
-        FString Output;
-        for (const auto& Pair : PreviewQuestStates)
+        if (!PreviewStateStore)
+                return FText::FromString("(none)");
+
+        FString Out;
+        for (auto& Pair : PreviewStateStore->QuestStates)
         {
-                Output += FString::Printf(TEXT("%s = %d\n"), *Pair.Key.ToString(), static_cast<int32>(Pair.Value.State));
+                Out += FString::Printf(TEXT("%s = %d\n"),
+                    *Pair.Key.ToString(),
+                    (int32)Pair.Value.State);
         }
-        if (Output.IsEmpty())
-        {
-                Output = TEXT("(none)");
-        }
-        return FText::FromString(Output);
+
+        return Out.IsEmpty() ? FText::FromString("(none)") : FText::FromString(Out);
 }
+
 
 void FConversationAssetEditor::SaveAsset_Execute()
 {
