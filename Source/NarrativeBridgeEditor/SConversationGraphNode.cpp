@@ -4,8 +4,10 @@
 
 #include "Styling/AppStyle.h"
 #include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SOverlay.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Text/STextBlock.h"
+#include "SNodeTitle.h"
 
 void SConversationGraphNode::Construct(const FArguments& InArgs, UConversationGraphNode* InNode)
 {
@@ -24,56 +26,50 @@ void SConversationGraphNode::UpdateGraphNode()
 
     this->ContentScale.Bind(this, &SGraphNode::GetContentScale);
 
-    const FSlateBrush* BodyBrush = FAppStyle::GetBrush("Graph.Node.Body");
+    TSharedPtr<SNodeTitle> NodeTitle = SNew(SNodeTitle, GraphNode);
 
     this->GetOrAddSlot(ENodeZone::Center)
     [
         SNew(SBorder)
-        .BorderImage(BodyBrush)
+        .BorderImage(FAppStyle::GetBrush("Graph.Node.Body"))
         .BorderBackgroundColor(this, &SConversationGraphNode::GetBorderColor)
         .Padding(FMargin(2.f))
-        .Visibility(EVisibility::SelfHitTestInvisible)
         [
-            SNew(SVerticalBox)
+            SNew(SOverlay)
 
-            + SVerticalBox::Slot()
-            .AutoHeight()
-            .HAlign(HAlign_Center)
-            .Padding(FMargin(4.f, 2.f))
+            + SOverlay::Slot()
             [
-                SNew(STextBlock)
-                .Text(this, &SConversationGraphNode::GetNodeTitle)
-                .TextStyle(FAppStyle::Get(), "Graph.Node.NodeTitle")
-                .Justification(ETextJustify::Center)
-                .WrapTextAt(260.f)
-                .Visibility(EVisibility::HitTestInvisible)
-            ]
-
-            + SVerticalBox::Slot()
-            .FillHeight(1.0f)
-            [
-                SNew(SHorizontalBox)
-
-                + SHorizontalBox::Slot()
-                .AutoWidth()
-                .VAlign(VAlign_Fill)
+                SNew(SVerticalBox)
+                + SVerticalBox::Slot()
+                .AutoHeight()
+                .HAlign(HAlign_Center)
+                .Padding(FMargin(4.f, 2.f))
                 [
-                    SAssignNew(LeftNodeBox, SVerticalBox)
+                    NodeTitle.ToSharedRef()
                 ]
-
-                + SHorizontalBox::Slot()
-                .Padding(FMargin(6.f, 0.f))
-                .FillWidth(1.0f)
-                .VAlign(VAlign_Fill)
+                + SVerticalBox::Slot()
+                .FillHeight(1.0f)
                 [
-                    CreateNodeContentArea()
-                ]
-
-                + SHorizontalBox::Slot()
-                .AutoWidth()
-                .VAlign(VAlign_Fill)
-                [
-                    SAssignNew(RightNodeBox, SVerticalBox)
+                    SNew(SHorizontalBox)
+                    + SHorizontalBox::Slot()
+                    .AutoWidth()
+                    .VAlign(VAlign_Fill)
+                    [
+                        SAssignNew(LeftNodeBox, SVerticalBox)
+                    ]
+                    + SHorizontalBox::Slot()
+                    .Padding(FMargin(6.f, 0.f))
+                    .FillWidth(1.0f)
+                    .VAlign(VAlign_Fill)
+                    [
+                        CreateNodeContentArea()
+                    ]
+                    + SHorizontalBox::Slot()
+                    .AutoWidth()
+                    .VAlign(VAlign_Fill)
+                    [
+                        SAssignNew(RightNodeBox, SVerticalBox)
+                    ]
                 ]
             ]
         ]
