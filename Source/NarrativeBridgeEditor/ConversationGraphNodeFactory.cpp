@@ -5,10 +5,10 @@
 
 TSharedPtr<SGraphNode> FConversationGraphNodeFactory::CreateNode(UEdGraphNode* Node) const
 {
-        if (UConversationGraphNode* ConvNode = Cast<UConversationGraphNode>(Node))
-        {
-                return SNew(SConversationGraphNode, ConvNode);
-        }
-        return nullptr;
-}
+    if (UConversationGraphNode* ConversationNode = Cast<UConversationGraphNode>(Node))
+    {
+        return SNew(SConversationGraphNode, ConversationNode);
+    }
 
+    return nullptr;
+}
