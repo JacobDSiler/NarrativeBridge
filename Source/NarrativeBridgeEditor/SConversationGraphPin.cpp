@@ -2,5 +2,5 @@
 
 void SConversationGraphPin::Construct(const FArguments& InArgs, UEdGraphPin* InPin)
 {
-	SGraphPin::Construct(SGraphPin::FArguments(), InPin);
+    SGraphPin::Construct(SGraphPin::FArguments(), InPin);
 }
