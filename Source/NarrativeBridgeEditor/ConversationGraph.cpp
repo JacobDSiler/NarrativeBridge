@@ -1,10 +1,11 @@
 #include "ConversationGraph.h"
-
 #include "ConversationGraphSchema.h"
 
-UConversationGraph::UConversationGraph(const FObjectInitializer& ObjectInitializer)
-        : Super(ObjectInitializer)
+UConversationGraph::UConversationGraph()
 {
+        // Safe to assign Schema AFTER Super construction (inside body)
         Schema = UConversationGraphSchema::StaticClass();
 }
+
+
 

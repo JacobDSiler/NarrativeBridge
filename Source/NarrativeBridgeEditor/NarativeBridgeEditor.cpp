@@ -185,6 +185,7 @@ public:
                 NodeFactory = MakeShared<FConversationGraphNodeFactory>();
                 FEdGraphUtilities::RegisterVisualNodeFactory(NodeFactory);
 
+
                 if (FModuleManager::Get().IsModuleLoaded("AssetTools"))
                 {
                         RegisterAssetActions();

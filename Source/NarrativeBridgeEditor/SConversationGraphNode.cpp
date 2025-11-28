@@ -1,85 +1,84 @@
 #include "SConversationGraphNode.h"
 #include "ConversationGraphNode.h"
 
-#include "SlateOptMacros.h"
 #include "Styling/AppStyle.h"
+#include "Widgets/Text/STextBlock.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/SBoxPanel.h"
-#include "Widgets/Text/STextBlock.h"
 
 void SConversationGraphNode::Construct(const FArguments& InArgs, UConversationGraphNode* InNode)
 {
     GraphNode = InNode;
+    SetCursor(EMouseCursor::CardinalCross);
+    
+    // Let the base class handle EVERYTHING
     UpdateGraphNode();
 }
 
-void SConversationGraphNode::UpdateGraphNode()
+TSharedRef<SWidget> SConversationGraphNode::CreateNodeContentArea()
 {
-    InputPins.Empty();
-    OutputPins.Empty();
-    RightNodeBox.Reset();
-    LeftNodeBox.Reset();
-
-    SetupErrorReporting();
-    this->ContentScale.Bind(this, &SGraphNode::GetContentScale);
-
-    // Simple crash-safe node UI (no pins yet)
-    this->GetOrAddSlot(ENodeZone::Center)
-    [
-        SNew(SBorder)
+    return SNew(SBorder)
         .BorderImage(FAppStyle::GetBrush("Graph.Node.Body"))
         .BorderBackgroundColor(this, &SConversationGraphNode::GetBorderColor)
-        .Padding(4.0f)
+        .Padding(FMargin(6))
         [
             SNew(SVerticalBox)
+            
             + SVerticalBox::Slot()
             .AutoHeight()
+            .Padding(FMargin(4, 2))
             [
                 SNew(STextBlock)
                 .Text(this, &SConversationGraphNode::GetNodeTitle)
                 .TextStyle(FAppStyle::Get(), "Graph.Node.NodeTitle")
             ]
+            
             + SVerticalBox::Slot()
             .AutoHeight()
+            .Padding(FMargin(4, 4))
             [
                 SNew(STextBlock)
                 .Text_Lambda([this]()
                 {
-                    if (UConversationGraphNode* ConvNode = Cast<UConversationGraphNode>(GraphNode))
+                    if (UConversationGraphNode* Node = Cast<UConversationGraphNode>(GraphNode))
                     {
-                        return FText::FromString(ConvNode->DialogueText);
+                        return FText::FromString(Node->DialogueText);
                     }
                     return FText::GetEmpty();
                 })
+                .WrapTextAt(260.0f)
             ]
-        ]
-    ];
-
-    // ❌ IMPORTANT: DO NOT CALL CreatePinWidgets() YET
-    // We will reintroduce pins once the graph is stable.
+        ];
 }
 
 FText SConversationGraphNode::GetNodeTitle() const
 {
-    if (UConversationGraphNode* ConvNode = Cast<UConversationGraphNode>(GraphNode))
+    if (UConversationGraphNode* Node = Cast<UConversationGraphNode>(GraphNode))
     {
-        if (!ConvNode->PageId.IsNone())
+        if (!Node->PageId.IsNone())
         {
-            return FText::FromName(ConvNode->PageId);
+            return FText::FromName(Node->PageId);
         }
     }
-
     return FText::FromString(TEXT("Conversation Node"));
 }
 
 FSlateColor SConversationGraphNode::GetBorderColor() const
 {
-    if (UConversationGraphNode* ConvNode = Cast<UConversationGraphNode>(GraphNode))
+    if (UConversationGraphNode* Node = Cast<UConversationGraphNode>(GraphNode))
     {
-        return ConvNode->bIsActiveNode
+        return Node->bIsActiveNode 
             ? FSlateColor(FLinearColor::Yellow)
             : FSlateColor(FLinearColor::White);
     }
-
     return FSlateColor(FLinearColor::White);
+}
+
+void UConversationGraphNode::AllocateDefaultPins()
+{
+    // Create one input pin
+    CreatePin(EGPD_Input, FName("Conversation"), FName("In"));
+    
+    // Create one output pin
+    CreatePin(EGPD_Output, FName("Conversation"), FName("Out"));
 }

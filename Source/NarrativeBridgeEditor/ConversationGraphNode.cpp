@@ -1,24 +1,25 @@
 #include "ConversationGraphNode.h"
-#include "EdGraph/EdGraphPin.h"
 
-static const FName ConversationExecPin(TEXT("ConversationExec"));
+#include "ConversationGraphSchema.h"
+#include "EdGraph/EdGraphPin.h"
 
 void UConversationGraphNode::AllocateDefaultPins()
 {
 	UEdGraphPin* InPin = CreatePin(
 		EGPD_Input,
-		ConversationExecPin,
+		UConversationGraphSchema::PC_ConversationFlow,
 		TEXT("In")
 	);
 
 	UEdGraphPin* OutPin = CreatePin(
 		EGPD_Output,
-		ConversationExecPin,
+		UConversationGraphSchema::PC_ConversationFlow,
 		TEXT("Out")
 	);
 
 	check(InPin && OutPin);
 }
+
 
 FText UConversationGraphNode::GetNodeTitle(ENodeTitleType::Type TitleType) const
 {

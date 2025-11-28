@@ -5,7 +5,6 @@
 
 class UConversationGraphNode;
 
-/** Slate representation of a conversation graph node (no pins yet, crash-safe). */
 class SConversationGraphNode : public SGraphNode
 {
 public:
@@ -14,10 +13,10 @@ public:
 
         void Construct(const FArguments& InArgs, UConversationGraphNode* InNode);
 
-        // SGraphNode
-        virtual void UpdateGraphNode() override;
-
 protected:
+        // ✅ ONLY override these - NOT CreatePinWidgets()
+        virtual TSharedRef<SWidget> CreateNodeContentArea() override;
+
         FText GetNodeTitle() const;
         FSlateColor GetBorderColor() const;
 };

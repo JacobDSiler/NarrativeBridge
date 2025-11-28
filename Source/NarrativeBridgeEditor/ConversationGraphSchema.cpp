@@ -5,6 +5,7 @@
 
 const FName UConversationGraphSchema::PC_ConversationFlow(TEXT("ConversationFlow"));
 
+
 const FPinConnectionResponse UConversationGraphSchema::CanCreateConnection(const UEdGraphPin* A, const UEdGraphPin* B) const
 {
         if (A->GetOwningNode() == B->GetOwningNode())
@@ -59,3 +60,38 @@ void UConversationGraphSchema::GetGraphContextActions(FGraphContextMenuBuilder& 
         ContextMenuBuilder.AddAction(MakeShared<FConversationGraphSchemaAction_NewNode>());
 }
 
+FLinearColor UConversationGraphSchema::GetPinTypeColor(const FEdGraphPinType& PinType) const
+{
+        if (PinType.PinCategory == PC_ConversationFlow)
+        {
+                return FLinearColor::Blue;
+        }
+        return FLinearColor::White;
+}
+
+FPinConnectionResponse UConversationGraphSchema::TryCreateConnection(UEdGraphPin* A, UEdGraphPin* B) const
+{
+       
+        if (!A || !B)
+                return FPinConnectionResponse(CONNECT_RESPONSE_MAKE, TEXT("Pending"));
+
+        if (A == B)
+                return FPinConnectionResponse(CONNECT_RESPONSE_DISALLOW, TEXT("Same pin"));
+
+        if (A->GetOwningNode() == B->GetOwningNode())
+                return FPinConnectionResponse(CONNECT_RESPONSE_DISALLOW, TEXT("Same node"));
+
+        if (A->Direction != EGPD_Output || B->Direction != EGPD_Input)
+        {
+                if (A->Direction != EGPD_Input || B->Direction != EGPD_Output)
+                        return FPinConnectionResponse(CONNECT_RESPONSE_DISALLOW, TEXT("Bad direction"));
+        }
+
+        if (A->PinType.PinCategory != PC_ConversationFlow ||
+            B->PinType.PinCategory != PC_ConversationFlow)
+        {
+                return FPinConnectionResponse(CONNECT_RESPONSE_DISALLOW, TEXT("Wrong type"));
+        }
+
+        return FPinConnectionResponse(CONNECT_RESPONSE_MAKE, TEXT(""));
+}

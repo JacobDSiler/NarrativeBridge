@@ -14,6 +14,8 @@
 UCLASS()
 class NARRATIVEBRIDGEEDITOR_API UNarrativePreviewQuestStore : public UObject
 {
+
+private:
 	GENERATED_BODY()
 
 public:
