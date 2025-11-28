@@ -5,18 +5,25 @@
 
 class UConversationGraphNode;
 
+/**
+ * Slate representation of a conversation graph node.
+ */
 class SConversationGraphNode : public SGraphNode
 {
 public:
-        SLATE_BEGIN_ARGS(SConversationGraphNode) {}
-        SLATE_END_ARGS()
+SLATE_BEGIN_ARGS(SConversationGraphNode) {}
+SLATE_END_ARGS()
 
-        void Construct(const FArguments& InArgs, UConversationGraphNode* InNode);
+void Construct(const FArguments& InArgs, UConversationGraphNode* InNode);
+
+// SGraphNode interface
+virtual void UpdateGraphNode() override;
+virtual void CreatePinWidgets() override;
+virtual TSharedRef<SWidget> CreateNodeContentArea() override;
+virtual TSharedPtr<SGraphPin> CreatePinWidget(UEdGraphPin* Pin) const override;
 
 protected:
-        // ✅ ONLY override these - NOT CreatePinWidgets()
-        virtual TSharedRef<SWidget> CreateNodeContentArea() override;
-
-        FText GetNodeTitle() const;
-        FSlateColor GetBorderColor() const;
+FText GetNodeTitle() const;
+FText GetDialogueText() const;
+FSlateColor GetBorderColor() const;
 };
