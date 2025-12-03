@@ -3,22 +3,29 @@
 #include "ConversationGraphSchema.h"
 #include "EdGraph/EdGraphPin.h"
 
+// ConversationGraphNode.cpp
 void UConversationGraphNode::AllocateDefaultPins()
 {
-	UEdGraphPin* InPin = CreatePin(
-		EGPD_Input,
-		UConversationGraphSchema::PC_ConversationFlow,
-		TEXT("In")
-	);
+	FEdGraphPinType FlowType;
+	FlowType.PinCategory = UConversationGraphSchema::PC_ConversationFlow;
 
-	UEdGraphPin* OutPin = CreatePin(
-		EGPD_Output,
-		UConversationGraphSchema::PC_ConversationFlow,
-		TEXT("Out")
-	);
+	// Input
+	{
+		UEdGraphPin* InPin = CreatePin(EGPD_Input, FlowType, TEXT("In"));
+		InPin->bHidden = false;
+		InPin->bNotConnectable = false;
+		InPin->bDefaultValueIsIgnored = true;
+	}
 
-	check(InPin && OutPin);
+	// Output
+	{
+		UEdGraphPin* OutPin = CreatePin(EGPD_Output, FlowType, TEXT("Out"));
+		OutPin->bHidden = false;
+		OutPin->bNotConnectable = false;
+		OutPin->bDefaultValueIsIgnored = true;
+	}
 }
+
 
 
 FText UConversationGraphNode::GetNodeTitle(ENodeTitleType::Type TitleType) const
@@ -30,3 +37,4 @@ FText UConversationGraphNode::GetNodeTitle(ENodeTitleType::Type TitleType) const
 
 	return FText::FromName(PageId);
 }
+

@@ -2,45 +2,63 @@ using UnrealBuildTool;
 
 public class NarrativeBridgeEditor : ModuleRules
 {
-    public NarrativeBridgeEditor(ReadOnlyTargetRules Target) : base(Target)
-    {
-        PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
+	public NarrativeBridgeEditor(ReadOnlyTargetRules Target) : base(Target)
+	{
+		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
-        PublicIncludePaths.AddRange(new string[] {
-            "NarrativeBridge/Public"
-        });
-        
-        PrivateDependencyModuleNames.AddRange(new string[]
-        {
-            "Core",
-            "CoreUObject",
-            "Engine",
-            "InputCore",
+		//
+		// Public dependencies (Slate widgets MUST be here)
+		//
+		PublicDependencyModuleNames.AddRange(new string[]
+		{
+			"Core",
+			"CoreUObject",
+			"Engine",
+			"Slate",
+			"SlateCore",
+			"GraphEditor",
+			"KismetWidgets",
+			"Kismet"
+		});
 
-            "Slate",
-            "SlateCore",
-            "EditorStyle",
-            "ToolWidgets",
-            "ApplicationCore",
+		//
+		// Private dependencies (Editor-only stuff)
+		//
+		PrivateDependencyModuleNames.AddRange(new string[]
+		{
+			"Slate",
+			"SlateCore",
+			"ApplicationCore",
+			"TimeManagement",
+			"InputCore",
+			"EditorStyle",
+			"ToolWidgets",
+			"ApplicationCore",
+			"UnrealEd",
+			"ToolMenus",
+			"PropertyEditor",
+			"AssetTools",
+			"EditorSubsystem",
+			"DesktopPlatform",
+			"KismetCompiler",
+			
+			"UMG",          // <-- REQUIRED for SAutoSizeBox
+			"UMGEditor",    // <-- ensures editor slate widgets for UMG are present
 
-            "UnrealEd",
-            "GraphEditor",
-            "Kismet",
-            "ToolMenus",
-            "PropertyEditor",
-            "AssetTools",
-            "EditorSubsystem",
-            "DesktopPlatform",
-            
-            "Kismet",       // <-- REQUIRED
-            "KismetCompiler", // (optional, but often needed)
+			"Json",
+			"JsonUtilities",
+			"XmlParser",
+			"Projects",
 
-            "Json",
-            "JsonUtilities",
-            "XmlParser",
-            "Projects",
+			"NarrativeBridge"
+		});
 
-            "NarrativeBridge"
-        });
-    }
+		//
+		// Your include paths (fine as-is)
+		//
+		PublicIncludePaths.AddRange(new string[]
+		{
+			"NarrativeBridge/Public"
+		});
+	}
 }

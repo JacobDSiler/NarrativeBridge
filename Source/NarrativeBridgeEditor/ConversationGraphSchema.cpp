@@ -43,7 +43,7 @@ void UConversationGraphSchema::GetGraphContextActions(FGraphContextMenuBuilder& 
                         ParentGraph->AddNode(NewNode, true, bSelectNewNode);
                         NewNode->NodePosX = Location.X;
                         NewNode->NodePosY = Location.Y;
-                        NewNode->AllocateDefaultPins();
+                        //NewNode->AllocateDefaultPins();
 
                         if (FromPin)
                         {
@@ -69,29 +69,80 @@ FLinearColor UConversationGraphSchema::GetPinTypeColor(const FEdGraphPinType& Pi
         return FLinearColor::White;
 }
 
-FPinConnectionResponse UConversationGraphSchema::TryCreateConnection(UEdGraphPin* A, UEdGraphPin* B) const
+FPinConnectionResponse UConversationGraphSchema::TryCreateConnection(
+	UEdGraphPin* A,
+	UEdGraphPin* B) const
 {
-       
-        if (!A || !B)
-                return FPinConnectionResponse(CONNECT_RESPONSE_MAKE, TEXT("Pending"));
+	UE_LOG(LogTemp, Log,
+		TEXT("TryCreateConnection: A=%s (%s, Dir=%d, Cat=%s)  B=%s (%s, Dir=%d, Cat=%s)"),
+		A ? *A->GetName() : TEXT("nullptr"),
+		A && A->GetOwningNode() ? *A->GetOwningNode()->GetName() : TEXT("nullnode"),
+		A ? (int32)A->Direction : -1,
+		A ? *A->PinType.PinCategory.ToString() : TEXT("None"),
+		B ? *B->GetName() : TEXT("nullptr"),
+		B && B->GetOwningNode() ? *B->GetOwningNode()->GetName() : TEXT("nullnode"),
+		B ? (int32)B->Direction : -1,
+		B ? *B->PinType.PinCategory.ToString() : TEXT("None"));
 
-        if (A == B)
-                return FPinConnectionResponse(CONNECT_RESPONSE_DISALLOW, TEXT("Same pin"));
+	if (!A || !B)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("TryCreateConnection: one or both pins null -> Pending"));
+		return FPinConnectionResponse(CONNECT_RESPONSE_MAKE, TEXT("Pending"));
+	}
 
-        if (A->GetOwningNode() == B->GetOwningNode())
-                return FPinConnectionResponse(CONNECT_RESPONSE_DISALLOW, TEXT("Same node"));
+	if (A == B)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("TryCreateConnection: same pin"));
+		return FPinConnectionResponse(CONNECT_RESPONSE_DISALLOW, TEXT("Same pin"));
+	}
 
-        if (A->Direction != EGPD_Output || B->Direction != EGPD_Input)
-        {
-                if (A->Direction != EGPD_Input || B->Direction != EGPD_Output)
-                        return FPinConnectionResponse(CONNECT_RESPONSE_DISALLOW, TEXT("Bad direction"));
-        }
+	if (A->GetOwningNode() == B->GetOwningNode())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("TryCreateConnection: same node"));
+		return FPinConnectionResponse(CONNECT_RESPONSE_DISALLOW, TEXT("Same node"));
+	}
 
-        if (A->PinType.PinCategory != PC_ConversationFlow ||
-            B->PinType.PinCategory != PC_ConversationFlow)
-        {
-                return FPinConnectionResponse(CONNECT_RESPONSE_DISALLOW, TEXT("Wrong type"));
-        }
+	const bool bAOut_BIn = (A->Direction == EGPD_Output && B->Direction == EGPD_Input);
+	const bool bAIn_BOut = (A->Direction == EGPD_Input  && B->Direction == EGPD_Output);
 
-        return FPinConnectionResponse(CONNECT_RESPONSE_MAKE, TEXT(""));
+	if (!bAOut_BIn && !bAIn_BOut)
+	{
+		UE_LOG(LogTemp, Warning,
+			TEXT("TryCreateConnection: bad direction A=%d B=%d"),
+			(int32)A->Direction, (int32)B->Direction);
+		return FPinConnectionResponse(CONNECT_RESPONSE_DISALLOW, TEXT("Bad direction"));
+	}
+
+	if (A->PinType.PinCategory != PC_ConversationFlow ||
+		B->PinType.PinCategory != PC_ConversationFlow)
+	{
+		UE_LOG(LogTemp, Warning,
+			TEXT("TryCreateConnection: wrong type A=%s B=%s"),
+			*A->PinType.PinCategory.ToString(),
+			*B->PinType.PinCategory.ToString());
+		return FPinConnectionResponse(CONNECT_RESPONSE_DISALLOW, TEXT("Wrong type"));
+	}
+
+	UE_LOG(LogTemp, Log, TEXT("TryCreateConnection: OK -> MAKE"));
+	return FPinConnectionResponse(CONNECT_RESPONSE_MAKE, TEXT(""));
+}
+
+UEdGraphNode* PerformAction(UEdGraph* ParentGraph, UEdGraphPin* FromPin, const FVector2D Location, bool bSelectNewNode)
+{
+	UConversationGraphNode* NewNode = NewObject<UConversationGraphNode>(ParentGraph);
+	ParentGraph->AddNode(NewNode, true, bSelectNewNode);
+	NewNode->NodePosX = Location.X;
+	NewNode->NodePosY = Location.Y;
+
+	NewNode->AllocateDefaultPins(); // ensure pins exist
+
+	if (FromPin && FromPin->Direction == EGPD_Output)
+	{
+		if (UEdGraphPin* InPin = NewNode->FindPin(TEXT("In")))
+		{
+			FromPin->MakeLinkTo(InPin);
+		}
+	}
+
+	return NewNode;
 }

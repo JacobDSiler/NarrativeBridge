@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "SGraphPin.h"
 #include "EdGraph/EdGraphNode.h"
 #include "ConversationGraphNode.generated.h"
 
@@ -20,9 +21,14 @@ public:
         UPROPERTY()
         FName PageId;
 
-        /** Speaker name shown in preview/editor */
-        UPROPERTY()
+        /** Editable  Speaker name shown in preview/editor */
+        UPROPERTY(EditAnywhere, Category="Conversation")
         FName Speaker;
+
+        // Editable list of tags
+        UPROPERTY(EditAnywhere, Category="Conversation")
+        TArray<FString> Tags;
+
 
         /** First line of text on this page (preview aid) */
         UPROPERTY()
@@ -35,9 +41,6 @@ public:
         /** Highlighted when preview selects this page */
         UPROPERTY()
         bool bIsActiveNode = false;
-        
-
-
 
 public:
 
@@ -56,4 +59,6 @@ public:
         {
                 return bIsActiveNode ? FLinearColor::Yellow : FLinearColor::White;
         }
+        
+
 };

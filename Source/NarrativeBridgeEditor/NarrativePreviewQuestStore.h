@@ -35,9 +35,6 @@ public:
 	/** Retrieve current status */
 	EQuestStageState GetQuestState(FName QuestID) const;
 
-	// Get the Nide Title
-	FText GetNodeTitle() const;
-
 	/** Access all quest states (for UI/debugging) */
 	const TMap<FName, FQuestRuntimeState>& GetQuestStates() const { return QuestStates; }
 
@@ -87,4 +84,11 @@ public:
 
 	UPROPERTY()
 	TMap<FName, FString> StrVars;
+
+
+	// --- Lightweight accessors used by the editor UI ---
+	const TMap<FName, bool>&   GetBoolVars()  const { return BoolVars;  }
+	const TMap<FName, int32>&  GetIntVars()   const { return IntVars;   }
+	const TMap<FName, FString>&GetStrVars()   const { return StrVars;   }
+	
 };
