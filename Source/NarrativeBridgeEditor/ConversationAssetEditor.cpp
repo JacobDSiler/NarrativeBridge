@@ -525,6 +525,9 @@ void FConversationAssetEditor::BuildGraphFromConversation()
             }
         }
     }
+
+    ConversationGraph->GetSchema()->CreateDefaultNodesForGraph(*ConversationGraph);
+    ConversationGraph->NotifyGraphChanged();
 }
 
 

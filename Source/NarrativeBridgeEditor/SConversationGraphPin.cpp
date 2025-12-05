@@ -1,12 +1,19 @@
 #include "SConversationGraphPin.h"
-#include "Widgets/SNullWidget.h"
+#include "SGraphPanel.h" // <-- IMPORTANT (contains FDragConnection)
+#include "Widgets/Text/STextBlock.h"
+#include "Input/Reply.h"
 
-void SConversationGraphPin::Construct(const FArguments& InArgs, UEdGraphPin* InPin)
+void SConversationGraphPin::Construct(
+    const FArguments& InArgs, UEdGraphPin* InPin)
 {
-    SGraphPin::Construct(SGraphPin::FArguments(), InPin);
+    this->SetCursor(EMouseCursor::Hand);
+
+    SGraphPin::Construct(
+        SGraphPin::FArguments()
+        .Visibility(EVisibility::Visible),
+        InPin
+    );
 }
 
-TSharedRef<SWidget> SConversationGraphPin::GetDefaultValueWidget()
-{
-    return SNullWidget::NullWidget;
-}
+
+

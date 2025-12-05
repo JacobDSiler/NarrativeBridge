@@ -3,10 +3,6 @@
 #include "CoreMinimal.h"
 #include "SGraphPin.h"
 
-/**
- * Simple custom pin that just uses the engine's drag/drop behaviour.
- * We only override the visual/default-value bits, not the drag logic.
- */
 class SConversationGraphPin : public SGraphPin
 {
 public:
@@ -15,6 +11,12 @@ public:
 
     void Construct(const FArguments& InArgs, UEdGraphPin* InPin);
 
-    // Optional: hide any inline default widget (we don't use it)
-    virtual TSharedRef<SWidget> GetDefaultValueWidget() override;
+protected:
+    // virtual TSharedRef<SWidget> GetDefaultValueWidget() override;
+
+
+    // virtual FReply OnDragDetected(const FGeometry& MyGeometry,
+    //                                const FPointerEvent& MouseEvent) override;
+
+    virtual bool IsInteractable() const override { return true; }
 };

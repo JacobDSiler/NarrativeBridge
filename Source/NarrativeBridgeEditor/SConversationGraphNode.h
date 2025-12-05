@@ -28,6 +28,8 @@ protected:
 	FText GetDialogueText() const;
 	void OnTitleTextCommitted(const FText& NewText, ETextCommit::Type);
 
+	void MoveTo(const FVector2D& NewPosition, FNodeSet& NodeFilter);
+
 	FText GetSpeakerText() const;
 	void OnSpeakerChanged(TSharedPtr<FString> NewValue, ESelectInfo::Type);
 

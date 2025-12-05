@@ -18,7 +18,7 @@ class UConversationGraphNode : public UEdGraphNode
 public:
 
         /** ID of the dialogue page this node represents */
-        UPROPERTY()
+        UPROPERTY(EditAnywhere, Category = "Conversation")
         FName PageId;
 
         /** Editable  Speaker name shown in preview/editor */
@@ -31,15 +31,15 @@ public:
 
 
         /** First line of text on this page (preview aid) */
-        UPROPERTY()
+        UPROPERTY(EditAnywhere, Category = "Conversation")
         FString DialogueText;
 
         /** Tags attached to the page (summary only) */
-        UPROPERTY()
+        UPROPERTY(EditAnywhere, Category = "Conversation")
         FString TagSummary;
 
         /** Highlighted when preview selects this page */
-        UPROPERTY()
+        UPROPERTY(EditAnywhere, Category = "Conversation")
         bool bIsActiveNode = false;
 
 public:
@@ -59,6 +59,16 @@ public:
         {
                 return bIsActiveNode ? FLinearColor::Yellow : FLinearColor::White;
         }
-        
+
+        virtual void NodeConnectionListChanged() override
+        {
+                Modify();
+        }
+
+        virtual void PostEditChangeProperty(FPropertyChangedEvent& PropertyChangedEvent) override
+        {
+                Super::PostEditChangeProperty(PropertyChangedEvent);
+        }
+
 
 };

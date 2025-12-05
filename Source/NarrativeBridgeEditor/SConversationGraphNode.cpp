@@ -1,5 +1,6 @@
 #include "SConversationGraphNode.h"
 
+#include "ConversationGraphGlobals.h"
 #include "ConversationGraphNode.h"
 #include "GameplayTagsManager.h"
 #include "SConversationGraphPin.h"
@@ -22,17 +23,20 @@
 #include "Widgets/Views/STableRow.h"
 
 
+
 void SConversationGraphNode::Construct(const FArguments& InArgs, UConversationGraphNode* InNode)
 {
     GraphNode = InNode;
 
     // Seed speaker options (replace with your source; this is just an example)
     SpeakerOptions.Empty();
-    SpeakerOptions.Add(MakeShared<FString>(TEXT("NPC")));
-    SpeakerOptions.Add(MakeShared<FString>(TEXT("Guard")));
-    SpeakerOptions.Add(MakeShared<FString>(TEXT("Player")));
-    SpeakerOptions.Add(MakeShared<FString>(TEXT("Protagonist")));
-    SpeakerOptions.Add(MakeShared<FString>(TEXT("Antagonist")));
+    FConversationGlobals::AddSpeaker(TEXT("NPC"));
+    FConversationGlobals::AddSpeaker(TEXT("Guard"));
+    FConversationGlobals::AddSpeaker(TEXT("Player"));
+    FConversationGlobals::AddSpeaker(TEXT("Protagonist"));
+    FConversationGlobals::AddSpeaker(TEXT("Antagonist"));
+    FConversationGlobals::AddSpeaker(TEXT("Merchant"));
+
 
     // Initialize selected speaker from node
     if (auto* Node = Cast<UConversationGraphNode>(GraphNode))
@@ -42,10 +46,10 @@ void SConversationGraphNode::Construct(const FArguments& InArgs, UConversationGr
         {
             SelectedSpeaker = MakeShared<FString>(Current);
         }
-        else
-        {
-            SelectedSpeaker.Reset();
-        }
+        // else
+        // {
+        //     SelectedSpeaker.Reset();
+        // }
 
         TagItems.Empty();
         for (const FString& ATag : Node->Tags)
@@ -72,15 +76,68 @@ void SConversationGraphNode::UpdateGraphNode()
     ContentArea.Reset();
     TagItems.Empty();
 
+    // Update Global Auto Complete Lists From the Node Lists Present
     if (auto* Node = Cast<UConversationGraphNode>(GraphNode))
     {
-        SelectedSpeaker = MakeShared<FString>(Node->Speaker.ToString());
+        // Speaker
+        if (!Node->Speaker.IsNone())
+        {
+            const FString Current = Node->Speaker.ToString();
+            SelectedSpeaker = MakeShared<FString>(Current);
+            FConversationGlobals::AddSpeaker(Current);
+        }
 
+        // Refresh the speaker Options
+        if (SpeakerComboBox.IsValid())
+        {
+            SpeakerComboBox->RefreshOptions();
+            SpeakerComboBox->SetSelectedItem(SelectedSpeaker);
+        }
+
+        // Tags
+        TagItems.Empty(); // Empty the current tags to prepare for Tag List population
         for (const FString& ATag : Node->Tags)
         {
             TagItems.Add(MakeShared<FString>(ATag));
+            FConversationGlobals::AddTag(ATag);
         }
+
+        // Refresh the Tag Options
+        if (TagListView.IsValid())
+        {
+            TagListView->RequestListRefresh();
+        }
+
     }
+
+
+    // Get the currently selected Speaker from the speaker dropdown.
+    if (auto* Node = Cast<UConversationGraphNode>(GraphNode))
+    {
+        // Current speaker
+        const FString Current = Node->Speaker.IsNone() ? FString() : Node->Speaker.ToString();
+        if (!Current.IsEmpty())
+        {
+            SelectedSpeaker = MakeShared<FString>(Current);
+
+            // Ensure it's in the options list
+            bool bExists = false;
+            for (const auto& Opt : SpeakerOptions)
+            {
+                if (Opt.IsValid() && *Opt == Current)
+                {
+                    bExists = true;
+                    break;
+                }
+            }
+            if (!bExists)
+            {
+                SpeakerOptions.Add(SelectedSpeaker);
+            }
+        }
+        
+    }
+
 
     this->ContentScale.Bind(this, &SGraphNode::GetContentScale);
     SetupErrorReporting();
@@ -120,6 +177,7 @@ void SConversationGraphNode::UpdateGraphNode()
                     .BorderBackgroundColor(this, &SGraphNode::GetNodeTitleColor)
                     [
                         SNew(SInlineEditableTextBlock)
+                        .Cursor(EMouseCursor::Hand)
                         .Text(this, &SConversationGraphNode::GetTitleText)
                         .OnTextCommitted(this, &SConversationGraphNode::OnTitleTextCommitted)
                         .IsSelected_Lambda([this]() { return IsNodeSelected(); })
@@ -130,6 +188,7 @@ void SConversationGraphNode::UpdateGraphNode()
                 + SVerticalBox::Slot().AutoHeight().Padding(8.f, 4.f)
                 [
                     SNew(SExpandableArea)
+                    .Cursor(EMouseCursor::Hand)
                     .AreaTitle(FText::FromString("Speaker"))
                     .InitiallyCollapsed(true)
                     .BodyContent()
@@ -140,14 +199,18 @@ void SConversationGraphNode::UpdateGraphNode()
                         + SVerticalBox::Slot().AutoHeight()
                         [
                             SAssignNew(SpeakerComboBox, SComboBox<TSharedPtr<FString>>)
-                            .OptionsSource(&SpeakerOptions)
+                            .Cursor(EMouseCursor::Hand)
+                            .OptionsSource(&FConversationGlobals::AllSpeakers)
                             .OnGenerateWidget_Lambda([](TSharedPtr<FString> Item)
                             {
                                 return SNew(STextBlock).Text(FText::FromString(Item.IsValid() ? *Item : TEXT("")));
                             })
                             .OnSelectionChanged_Lambda([this](TSharedPtr<FString> NewSelection, ESelectInfo::Type)
                             {
-                                if (!NewSelection.IsValid()) return;
+                                if (!NewSelection.IsValid())
+                                {
+                                    return;
+                                }
                                 SelectedSpeaker = NewSelection;
 
                                 if (auto* Node = Cast<UConversationGraphNode>(GraphNode))
@@ -162,8 +225,8 @@ void SConversationGraphNode::UpdateGraphNode()
                                 .Text_Lambda([this]()
                                 {
                                     return SelectedSpeaker.IsValid()
-                                        ? FText::FromString(*SelectedSpeaker)
-                                        : FText::FromString(TEXT("Select speaker"));
+                                               ? FText::FromString(*SelectedSpeaker)
+                                               : FText::FromString(TEXT("Select speaker"));
                                 })
                             ]
                         ]
@@ -171,6 +234,7 @@ void SConversationGraphNode::UpdateGraphNode()
                         // Custom entry with auto-complete
                         + SVerticalBox::Slot().AutoHeight().Padding(0.f, 4.f)
                         [
+                            // Speaker field
                             BuildAutoCompleteEntry(
                                 FText::FromString("Or enter custom speaker"),
                                 [this](const FString& NewValue)
@@ -180,26 +244,17 @@ void SConversationGraphNode::UpdateGraphNode()
                                         Node->Modify();
                                         Node->Speaker = FName(*NewValue);
                                     }
-
                                     SelectedSpeaker = MakeShared<FString>(NewValue);
-
-                                    bool bExists = false;
-                                    for (const auto& Opt : SpeakerOptions)
-                                    {
-                                        if (Opt.IsValid() && *Opt == NewValue) { bExists = true; break; }
-                                    }
-                                    if (!bExists)
-                                    {
-                                        SpeakerOptions.Add(MakeShared<FString>(NewValue));
-                                    }
-
+                                    FConversationGlobals::AddSpeaker(NewValue);
                                     if (SpeakerComboBox.IsValid())
                                     {
                                         SpeakerComboBox->RefreshOptions();
                                         SpeakerComboBox->SetSelectedItem(SelectedSpeaker);
                                     }
+
                                 },
-                                [this]() -> const TArray<TSharedPtr<FString>>& { return SpeakerOptions; })
+                                []() -> const TArray<TSharedPtr<FString>>& { return FConversationGlobals::AllSpeakers; }
+                            )
                         ]
                     ]
                 ]
@@ -208,6 +263,7 @@ void SConversationGraphNode::UpdateGraphNode()
                 + SVerticalBox::Slot().AutoHeight().Padding(8.f, 4.f)
                 [
                     SNew(SExpandableArea)
+                    .Cursor(EMouseCursor::Hand)
                     .AreaTitle(FText::FromString("Tags"))
                     .InitiallyCollapsed(true)
                     .BodyContent()
@@ -218,7 +274,7 @@ void SConversationGraphNode::UpdateGraphNode()
                         + SVerticalBox::Slot().AutoHeight()
                         [
                             SAssignNew(TagListView, SListView<TSharedPtr<FString>>)
-                            .ListItemsSource(&TagItems)
+                            .ListItemsSource(&FConversationGlobals::AllTags)
                             .OnGenerateRow(this, &SConversationGraphNode::GenerateTagRowWidget)
                         ]
 
@@ -230,23 +286,27 @@ void SConversationGraphNode::UpdateGraphNode()
                             + SHorizontalBox::Slot().AutoWidth()
                             [
                                 SNew(SButton)
+                                .Cursor(EMouseCursor::Hand)
                                 .Text(FText::FromString("Add Tag"))
                                 .OnClicked(this, &SConversationGraphNode::OnAddTagButtonClicked)
                             ]
 
                             + SHorizontalBox::Slot().FillWidth(1.f).Padding(4.f, 0.f)
                             [
+                                // Tag field
                                 BuildAutoCompleteEntry(
                                     FText::FromString("New tag"),
                                     [this](const FString& NewTag)
                                     {
                                         AddTag(NewTag);
+                                        FConversationGlobals::AddTag(NewTag);
                                         if (TagListView.IsValid())
                                         {
                                             TagListView->RequestListRefresh();
                                         }
                                     },
-                                    [this]() -> const TArray<TSharedPtr<FString>>& { return TagItems; })
+                                    []() -> const TArray<TSharedPtr<FString>>& { return FConversationGlobals::AllTags; }
+                                )
                             ]
                         ]
                     ]
@@ -300,17 +360,52 @@ void SConversationGraphNode::UpdateGraphNode()
 }
 
 
+void SConversationGraphNode::MoveTo(const FVector2D& NewPosition, FNodeSet& NodeFilter)
+{
+    SGraphNode::MoveTo(NewPosition, NodeFilter);
+
+    if (UConversationGraphNode* MyNode = Cast<UConversationGraphNode>(GraphNode))
+    {
+        UE_LOG(LogTemp, Warning, TEXT("SConversationGraphNode::MoveTo called, and Modify() run!"));
+        MyNode->Modify();
+        MyNode->NodePosX = NewPosition.X;
+        MyNode->NodePosY = NewPosition.Y;
+
+        MyNode->GetGraph()->Modify();   // Needed to mark asset dirty
+    }
+}
 
 
-
-void SConversationGraphNode::OnTitleTextCommitted(const FText& NewText, ETextCommit::Type)
+FText SConversationGraphNode::GetTitleText() const
 {
     if (auto* Node = Cast<UConversationGraphNode>(GraphNode))
+        return FText::FromName(Node->PageId);
+
+    return FText::FromString(TEXT("Conversation Node"));
+}
+
+
+void SConversationGraphNode::OnTitleTextCommitted(const FText& NewText, ETextCommit::Type CommitType)
+{
+    if (UConversationGraphNode* Node = Cast<UConversationGraphNode>(GraphNode))
     {
         Node->Modify();
         Node->PageId = FName(*NewText.ToString());
+
+        if (UEdGraph* Graph = Node->GetGraph())
+        {
+            Graph->Modify();
+
+            if (UObject* OwnerAsset = Graph->GetOuter())
+            {
+                OwnerAsset->Modify();   // <--- CRITICAL FOR SAVING
+            }
+
+            Graph->NotifyGraphChanged();
+        }
     }
 }
+
 
 FText SConversationGraphNode::GetSpeakerText() const
 {
@@ -410,15 +505,14 @@ TSharedRef<SWidget> SConversationGraphNode::BuildAutoCompleteEntry(
     TFunction<void(const FString&)> OnCommit,
     TFunction<const TArray<TSharedPtr<FString>>&()> GetOptions)
 {
-    // Persistent filtered list
     TSharedPtr<TArray<TSharedPtr<FString>>> Filtered = MakeShared<TArray<TSharedPtr<FString>>>();
-
-    // Editable text box
     TSharedPtr<SEditableTextBox> TextBox;
     TWeakPtr<SEditableTextBox> WeakTextBox;
+    TSharedPtr<SListView<TSharedPtr<FString>>> SuggestList;
+    TWeakPtr<SListView<TSharedPtr<FString>>> WeakSuggestList;
+    TSharedPtr<SMenuAnchor> Anchor;
 
-    // Helper to refresh suggestions
-    auto RefreshFilter = [Filtered, GetOptions, WeakTextBox]()
+    auto RefreshFilter = [Filtered, GetOptions, WeakTextBox, WeakSuggestList]()
     {
         Filtered->Empty();
 
@@ -433,16 +527,18 @@ TSharedRef<SWidget> SConversationGraphNode::BuildAutoCompleteEntry(
                 Filtered->Add(Opt);
             }
         }
-    };
 
-    // Anchor that owns the menu
-    TSharedPtr<SMenuAnchor> Anchor;
+        if (const TSharedPtr<SListView<TSharedPtr<FString>>> PinnedList = WeakSuggestList.Pin(); PinnedList.IsValid())
+        {
+            PinnedList->RequestListRefresh();
+        }
+    };
 
     return SAssignNew(Anchor, SMenuAnchor)
     .Placement(MenuPlacement_BelowAnchor)
     .UseApplicationMenuStack(true)
     .MenuContent(
-        SNew(SListView<TSharedPtr<FString>>)
+        SAssignNew(SuggestList, SListView<TSharedPtr<FString>>)
         .ListItemsSource(Filtered.Get())
         .OnGenerateRow_Lambda([Filtered](TSharedPtr<FString> Item, const TSharedRef<STableViewBase>& Owner)
         {
@@ -476,8 +572,14 @@ TSharedRef<SWidget> SConversationGraphNode::BuildAutoCompleteEntry(
 
             if (Anchor.IsValid())
             {
-                const bool bHasSuggestions = Filtered->Num() > 0;
-                Anchor->SetIsOpen(bHasSuggestions);
+                if (Filtered->Num() > 0)
+                {
+                    Anchor->SetIsOpen(true);
+                }
+                else
+                {
+                    Anchor->SetIsOpen(false);
+                }
             }
         })
         .OnTextCommitted_Lambda([Anchor, OnCommit](const FText& NewText, ETextCommit::Type)
@@ -491,9 +593,14 @@ TSharedRef<SWidget> SConversationGraphNode::BuildAutoCompleteEntry(
     ];
 
     WeakTextBox = TextBox;
-    RefreshFilter(); // ensure initial suggestions are available
+    WeakSuggestList = SuggestList;
+
+    RefreshFilter(); // prime suggestions
+
     return Anchor.ToSharedRef();
 }
+
+
 
 
 FReply SConversationGraphNode::OnAddTagButtonClicked()
@@ -590,15 +697,6 @@ void SConversationGraphNode::OnSpeakerChanged(
 }
 
 
-
-
-FText SConversationGraphNode::GetTitleText() const
-{
-    if (auto* Node = Cast<UConversationGraphNode>(GraphNode))
-        return FText::FromName(Node->PageId);
-
-    return FText::FromString(TEXT("Conversation Node"));
-}
 
 FText SConversationGraphNode::GetDialogueText() const
 {
