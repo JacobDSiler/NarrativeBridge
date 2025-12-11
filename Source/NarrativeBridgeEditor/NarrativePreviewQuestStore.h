@@ -17,6 +17,8 @@ class NARRATIVEBRIDGEEDITOR_API UNarrativePreviewQuestStore : public UObject
 
 private:
 	GENERATED_BODY()
+	
+	bool CheckSingleCondition(const FString& Condition);
 
 public:
 
@@ -32,6 +34,9 @@ public:
 	/** Abandons / cancels a quest */
 	void AbandonQuest(FName QuestID);
 
+	// Parses a condition string (e.g. "QuestState_Ring==None") and returns true/false
+	bool CheckCondition(const FString& Condition);
+
 	/** Retrieve current status */
 	EQuestStageState GetQuestState(FName QuestID) const;
 
@@ -40,13 +45,34 @@ public:
 
 	/** Debug print to log */
 	void DebugPrintQuests() const;
-
-private:
-
+	
 	/** Map of active quest states keyed by quest ID */
 	TMap<FName, FQuestRuntimeState> QuestStates;
 
+	void RemoveBool(FName Name)   { BoolVars.Remove(Name); }
+	void RemoveInt(FName Name)    { IntVars.Remove(Name); }
+	void RemoveString(FName Name) { StrVars.Remove(Name); }
+	void RemoveQuest(FName Name)  { QuestStates.Remove(Name); }
+    
+	// Helper to rename a quest key while keeping its state
+	void RenameQuest(FName OldName, FName NewName)
+	{
+		if (FQuestRuntimeState* OldState = QuestStates.Find(OldName))
+		{
+			FQuestRuntimeState StateCopy = *OldState;
+			QuestStates.Remove(OldName);
+			QuestStates.Add(NewName, StateCopy);
+		}
+	}
+
 public:
+	void ResetAllState()
+	{
+		QuestStates.Empty();
+		BoolVars.Empty();
+		IntVars.Empty();
+		StrVars.Empty();
+	}
 	
 	// Set variables
 	void SetBool(FName Name, bool bValue)      { BoolVars.FindOrAdd(Name) = bValue; }

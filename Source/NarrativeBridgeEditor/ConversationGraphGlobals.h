@@ -7,6 +7,8 @@ struct FConversationGlobals
 	static TArray<TSharedPtr<FString>> AllSpeakers;
 	static TArray<TSharedPtr<FString>> AllTags;
 
+	static void ScanProjectForSpeakers();
+
 	static void AddSpeaker(const FString& Name)
 	{
 		if (Name.IsEmpty()) return;

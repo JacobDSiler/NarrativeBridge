@@ -1,0 +1,27 @@
+{
+	"startPageId": "docks_intro",
+	"pages": [
+		{
+			"pageId": "docks_intro",
+			"lines": [
+				{
+					"speaker": "Gandalf",
+					"text": "Fish attack!?",
+					"tags":
+					{
+					}
+				}
+			],
+			"choices": [],
+			"tags":
+			{
+			},
+			"graphPosition":
+			{
+				"x": 0,
+				"y": 0
+			}
+		}
+	],
+	"nativeClass": "/Script/CoreUObject.Class'/Script/NarrativeBridge.ConversationMock'"
+}

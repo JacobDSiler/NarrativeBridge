@@ -1,148 +1,104 @@
 #include "ConversationGraphSchema.h"
-
 #include "ConversationGraphNode.h"
-#include "ConversationGraph.h"
+#include "EdGraph/EdGraphPin.h"
+#include "Misc/Guid.h"
 
 const FName UConversationGraphSchema::PC_ConversationFlow(TEXT("ConversationFlow"));
 
-
+// ----------------------------------------------------------------------
+// 1. Can Create Connection
+// ----------------------------------------------------------------------
 const FPinConnectionResponse UConversationGraphSchema::CanCreateConnection(const UEdGraphPin* A, const UEdGraphPin* B) const
 {
-        if (A->GetOwningNode() == B->GetOwningNode())
-        {
-                return FPinConnectionResponse(CONNECT_RESPONSE_DISALLOW, TEXT("Cannot connect node to itself"));
-        }
+    //if (!A || !B) return FPinConnectionResponse(CONNECT_RESPONSE_DISALLOW, TEXT("Invalid"));
+    //if (A->GetOwningNode() == B->GetOwningNode()) return FPinConnectionResponse(CONNECT_RESPONSE_DISALLOW, TEXT("Same node"));
+    
+    // Only block if directions are identical (In-to-In or Out-to-Out)
+    // if (A->Direction == B->Direction) 
+    //     return FPinConnectionResponse(CONNECT_RESPONSE_DISALLOW, TEXT("Wrong Direction"));
 
-        const bool bABIsInput = (A->Direction == EGPD_Input);
-        const bool bBBIsInput = (B->Direction == EGPD_Input);
-
-        if (bABIsInput == bBBIsInput)
-        {
-                return FPinConnectionResponse(CONNECT_RESPONSE_DISALLOW, TEXT("Connections must be from output to input"));
-        }
-
-        if (A->PinType.PinCategory != PC_ConversationFlow || B->PinType.PinCategory != PC_ConversationFlow)
-        {
-                return FPinConnectionResponse(CONNECT_RESPONSE_DISALLOW, TEXT("Incompatible pin types"));
-        }
-
-        return FPinConnectionResponse(CONNECT_RESPONSE_MAKE, TEXT(""));
+    return FPinConnectionResponse(CONNECT_RESPONSE_MAKE, TEXT(""));
 }
 
+// ----------------------------------------------------------------------
+// 2. Try Create Connection
+// ----------------------------------------------------------------------
+FPinConnectionResponse UConversationGraphSchema::TryCreateConnection(UEdGraphPin* A, UEdGraphPin* B) const
+{
+    const FPinConnectionResponse Response = CanCreateConnection(A, B);
+    if (Response.Response == CONNECT_RESPONSE_DISALLOW)
+    {
+        return Response;
+    }
+
+    if (A && B)
+    {
+        A->Modify();
+        B->Modify();
+
+        // Single-Input Rule: Break existing links on Inputs
+        if (A->Direction == EGPD_Input) A->BreakAllPinLinks();
+        if (B->Direction == EGPD_Input) B->BreakAllPinLinks();
+
+        A->MakeLinkTo(B);
+    }
+
+    return Response;
+}
+
+// ----------------------------------------------------------------------
+// 3. Context Menu (The Fix for Auto-Connect)
+// ----------------------------------------------------------------------
 void UConversationGraphSchema::GetGraphContextActions(FGraphContextMenuBuilder& ContextMenuBuilder) const
 {
-        struct FConversationGraphSchemaAction_NewNode : public FEdGraphSchemaAction
+    struct FConversationGraphSchemaAction_NewNode : public FEdGraphSchemaAction
+    {
+        FConversationGraphSchemaAction_NewNode()
+            : FEdGraphSchemaAction(FText::FromString(TEXT("Conversation")), FText::FromString(TEXT("Add Page")), FText::FromString(TEXT("Add a new conversation page")), 0) {}
+
+        virtual UEdGraphNode* PerformAction(UEdGraph* ParentGraph, UEdGraphPin* FromPin, const FVector2D Location, bool bSelectNewNode) override
         {
-                FConversationGraphSchemaAction_NewNode()
-                        : FEdGraphSchemaAction(FText::FromString(TEXT("Conversation")), FText::FromString(TEXT("Add Conversation Page")), FText::FromString(TEXT("Adds a conversation page")), 0)
-                {}
+            // 1. Create Node
+            UConversationGraphNode* NewNode = NewObject<UConversationGraphNode>(ParentGraph);
+            
+            // 2. Generate Unique Name (Fixes "None" issue)
+            NewNode->PageId = FName(*FString::Printf(TEXT("Page_%s"), *FGuid::NewGuid().ToString().Left(8)));
+            NewNode->DialogueText = TEXT("New Dialogue");
 
-                virtual UEdGraphNode* PerformAction(UEdGraph* ParentGraph, UEdGraphPin* FromPin, const FVector2D Location, bool bSelectNewNode) override
+            ParentGraph->AddNode(NewNode, true, bSelectNewNode);
+            NewNode->NodePosX = Location.X;
+            NewNode->NodePosY = Location.Y;
+            NewNode->AllocateDefaultPins();
+
+            // 3. Manually Connect (Fixes "Invalid Pins" / No Connection)
+            if (FromPin)
+            {
+                UEdGraphPin* InputPin = NewNode->FindPin(TEXT("In"));
+                UEdGraphPin* OutputPin = NewNode->FindPin(TEXT("Out"));
+
+                if (FromPin->Direction == EGPD_Output && InputPin)
                 {
-                        UConversationGraphNode* NewNode = NewObject<UConversationGraphNode>(ParentGraph);
-                        ParentGraph->AddNode(NewNode, true, bSelectNewNode);
-                        NewNode->NodePosX = Location.X;
-                        NewNode->NodePosY = Location.Y;
-                        NewNode->AllocateDefaultPins();
-
-                        if (FromPin)
-                        {
-                                if (FromPin->Direction == EGPD_Output)
-                                {
-                                        NewNode->FindPin(TEXT("In"))->MakeLinkTo(FromPin);
-                                }
-                        }
-
-                        return NewNode;
+                    // Dragged from Output -> Connect to New Input
+                    FromPin->BreakAllPinLinks(); // Optional: if you want single-choice logic
+                    FromPin->MakeLinkTo(InputPin);
                 }
-        };
+                else if (FromPin->Direction == EGPD_Input && OutputPin)
+                {
+                    // Dragged from Input -> Connect to New Output
+                    // (Note: Input pins usually only take 1 wire, so we break others)
+                    FromPin->BreakAllPinLinks();
+                    OutputPin->MakeLinkTo(FromPin);
+                }
+            }
 
-        ContextMenuBuilder.AddAction(MakeShared<FConversationGraphSchemaAction_NewNode>());
+            return NewNode;
+        }
+    };
+
+    ContextMenuBuilder.AddAction(MakeShared<FConversationGraphSchemaAction_NewNode>());
 }
 
 FLinearColor UConversationGraphSchema::GetPinTypeColor(const FEdGraphPinType& PinType) const
 {
-        if (PinType.PinCategory == PC_ConversationFlow)
-        {
-                return FLinearColor::Blue;
-        }
-        return FLinearColor::White;
+    return FLinearColor::White;
 }
-
-FPinConnectionResponse UConversationGraphSchema::TryCreateConnection(
-	UEdGraphPin* A,
-	UEdGraphPin* B) const
-{
-	// UE_LOG(LogTemp, Log,
-	// 	TEXT("TryCreateConnection: A=%s (%s, Dir=%d, Cat=%s)  B=%s (%s, Dir=%d, Cat=%s)"),
-	// 	A ? *A->GetName() : TEXT("nullptr"),
-	// 	A && A->GetOwningNode() ? *A->GetOwningNode()->GetName() : TEXT("nullnode"),
-	// 	A ? (int32)A->Direction : -1,
-	// 	A ? *A->PinType.PinCategory.ToString() : TEXT("None"),
-	// 	B ? *B->GetName() : TEXT("nullptr"),
-	// 	B && B->GetOwningNode() ? *B->GetOwningNode()->GetName() : TEXT("nullnode"),
-	// 	B ? (int32)B->Direction : -1,
-	// 	B ? *B->PinType.PinCategory.ToString() : TEXT("None"));
-	//
-	// if (!A || !B)
-	// {
-	// 	UE_LOG(LogTemp, Warning, TEXT("TryCreateConnection: one or both pins null -> Pending"));
-	// 	return FPinConnectionResponse(CONNECT_RESPONSE_MAKE, TEXT("Pending"));
-	// }
-	//
-	// if (A == B)
-	// {
-	// 	UE_LOG(LogTemp, Warning, TEXT("TryCreateConnection: same pin"));
-	// 	return FPinConnectionResponse(CONNECT_RESPONSE_DISALLOW, TEXT("Same pin"));
-	// }
-	//
-	// if (A->GetOwningNode() == B->GetOwningNode())
-	// {
-	// 	UE_LOG(LogTemp, Warning, TEXT("TryCreateConnection: same node"));
-	// 	return FPinConnectionResponse(CONNECT_RESPONSE_DISALLOW, TEXT("Same node"));
-	// }
-	//
-	// const bool bAOut_BIn = (A->Direction == EGPD_Output && B->Direction == EGPD_Input);
-	// const bool bAIn_BOut = (A->Direction == EGPD_Input  && B->Direction == EGPD_Output);
-	//
-	// if (!bAOut_BIn && !bAIn_BOut)
-	// {
-	// 	UE_LOG(LogTemp, Warning,
-	// 		TEXT("TryCreateConnection: bad direction A=%d B=%d"),
-	// 		(int32)A->Direction, (int32)B->Direction);
-	// 	return FPinConnectionResponse(CONNECT_RESPONSE_DISALLOW, TEXT("Bad direction"));
-	// }
-	//
-	// if (A->PinType.PinCategory != PC_ConversationFlow ||
-	// 	B->PinType.PinCategory != PC_ConversationFlow)
-	// {
-	// 	UE_LOG(LogTemp, Warning,
-	// 		TEXT("TryCreateConnection: wrong type A=%s B=%s"),
-	// 		*A->PinType.PinCategory.ToString(),
-	// 		*B->PinType.PinCategory.ToString());
-	// 	return FPinConnectionResponse(CONNECT_RESPONSE_DISALLOW, TEXT("Wrong type"));
-	// }
-
-	UE_LOG(LogTemp, Log, TEXT("TryCreateConnection: OK -> MAKE"));
-	return FPinConnectionResponse(CONNECT_RESPONSE_MAKE, TEXT(""));
-}
-
-// UEdGraphNode* PerformAction(UEdGraph* ParentGraph, UEdGraphPin* FromPin, const FVector2D Location, bool bSelectNewNode)
-// {
-// 	UConversationGraphNode* NewNode = NewObject<UConversationGraphNode>(ParentGraph);
-// 	ParentGraph->AddNode(NewNode, true, bSelectNewNode);
-// 	NewNode->NodePosX = Location.X;
-// 	NewNode->NodePosY = Location.Y;
-//
-// 	NewNode->AllocateDefaultPins(); // ensure pins exist
-//
-// 	if (FromPin && FromPin->Direction == EGPD_Output)
-// 	{
-// 		if (UEdGraphPin* InPin = NewNode->FindPin(TEXT("In")))
-// 		{
-// 			FromPin->MakeLinkTo(InPin);
-// 		}
-// 	}
-//
-// 	return NewNode;
-// }

@@ -12,11 +12,6 @@ public:
     void Construct(const FArguments& InArgs, UEdGraphPin* InPin);
 
 protected:
-    // virtual TSharedRef<SWidget> GetDefaultValueWidget() override;
-
-
-    // virtual FReply OnDragDetected(const FGeometry& MyGeometry,
-    //                                const FPointerEvent& MouseEvent) override;
 
     virtual bool IsInteractable() const override { return true; }
 };

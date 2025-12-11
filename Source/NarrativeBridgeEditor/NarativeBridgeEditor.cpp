@@ -18,6 +18,9 @@
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Text/STextBlock.h"
 #include "Widgets/Layout/SBox.h"
+#include "Styling/SlateStyle.h"
+#include "Styling/SlateStyleRegistry.h"
+#include "Interfaces/IPluginManager.h"
 
 // Editor utilities
 #include "Editor.h"
@@ -108,12 +111,40 @@ public:
 // ============================================================================
 class FNarrativeBridgeEditorModule : public IModuleInterface
 {
+private:
+    TSharedPtr<FSlateStyleSet> StyleSet;
+    
 public:
-	virtual void StartupModule() override
+	
+	
+virtual void StartupModule() override
 	{
-		// Register all import factories
-		RegisterImporterFactories();	
+		// 1. Create the Style Set
+		StyleSet = MakeShareable(new FSlateStyleSet("NarrativeBridgeStyle"));
+
+		// 2. Point to the Resources Directory
+		// FIX: Use ProjectContentDir because you put the icon in the Content folder
+		FString IconPath = FPaths::ProjectContentDir() / TEXT("NarrativeBridge/Dialogue/Icons");
 		
+		StyleSet->SetContentRoot(IconPath);
+		StyleSet->SetCoreContentRoot(IconPath);
+
+		// 3. Define the Icon Size
+		const FVector2D Icon16x16(16.0f, 16.0f);
+		const FVector2D Icon64x64(64.0f, 64.0f);
+
+		// 4. Register the Brush
+		// FIX: Use your actual filename "conversation_icon.png"
+		// We use the same image for both sizes, Slate scales it down for the list view
+		StyleSet->Set("ClassIcon.ConversationMock", new FSlateImageBrush(StyleSet->RootToContentDir("conversation_icon.png"), Icon16x16));
+		StyleSet->Set("ClassThumbnail.ConversationMock", new FSlateImageBrush(StyleSet->RootToContentDir("conversation_icon.png"), Icon64x64));
+
+		// 5. Register with Slate
+		FSlateStyleRegistry::RegisterSlateStyle(*StyleSet);
+
+		// Register all import factories
+		RegisterImporterFactories();
+
 		// Register custom details layout
 		if (FModuleManager::Get().IsModuleLoaded("PropertyEditor"))
 		{
@@ -129,10 +160,10 @@ public:
 
 		// Extend the main File menu
 		FToolMenuOwnerScoped OwnerScoped(this);
-                if (UToolMenus* TM = UToolMenus::Get())
-                {
-                        UToolMenu* FileMenu = TM->ExtendMenu("LevelEditor.MainMenu.File");
-                        FToolMenuSection& Section = FileMenu->AddSection("Narrative", FText::FromString("Narrative Bridge"));
+		if (UToolMenus* TM = UToolMenus::Get())
+		{
+			UToolMenu* FileMenu = TM->ExtendMenu("LevelEditor.MainMenu.File");
+			FToolMenuSection& Section = FileMenu->AddSection("Narrative", FText::FromString("Narrative Bridge"));
 
 			Section.AddMenuEntry(
 				"ImportYarn",
@@ -178,22 +209,29 @@ public:
 								*NewObj->GetName(), *Path);
 						}
 					}
-                                }))
-                        );
-                }
+				}))
+			);
+		}
 
-                NodeFactory = MakeShared<FConversationGraphNodeFactory>();
-                FEdGraphUtilities::RegisterVisualNodeFactory(NodeFactory);
+		NodeFactory = MakeShared<FConversationGraphNodeFactory>();
+		FEdGraphUtilities::RegisterVisualNodeFactory(NodeFactory);
 
 
-                if (FModuleManager::Get().IsModuleLoaded("AssetTools"))
-                {
-                        RegisterAssetActions();
-                }
-        }
+		if (FModuleManager::Get().IsModuleLoaded("AssetTools"))
+		{
+			RegisterAssetActions();
+		}
+	}
 
         virtual void ShutdownModule() override
         {
+                // Unregister to prevent crash on shutdown
+                if (StyleSet.IsValid())
+                {
+                    FSlateStyleRegistry::UnRegisterSlateStyle(*StyleSet);
+                    StyleSet.Reset();
+                }
+        
                 if (NodeFactory.IsValid())
                 {
                         FEdGraphUtilities::UnregisterVisualNodeFactory(NodeFactory);

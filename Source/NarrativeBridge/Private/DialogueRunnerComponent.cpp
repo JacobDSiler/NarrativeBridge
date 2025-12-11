@@ -33,9 +33,7 @@ void UConversationMock::PreviewConversation()
             return;
         }
     }
-
-    // Fallback
-    //FAssetEditorManager::Get().OpenEditorForAsset(this);
+	
 }
 #endif
 

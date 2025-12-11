@@ -1,6 +1,123 @@
 #include "NarrativePreviewQuestStore.h"
 #include "Logging/LogMacros.h"
 
+bool UNarrativePreviewQuestStore::CheckCondition(const FString& Condition)
+{
+    // 1. Handle Compound Conditions (AND)
+    if (Condition.Contains(TEXT("&&")))
+    {
+        TArray<FString> SubConditions;
+        Condition.ParseIntoArray(SubConditions, TEXT("&&"), true);
+
+        for (const FString& Sub : SubConditions)
+        {
+            // If ANY part fails, the whole requirement fails
+            if (!CheckSingleCondition(Sub.TrimStartAndEnd()))
+            {
+                return false; 
+            }
+        }
+        return true; // All passed
+    }
+
+    // 2. Handle Single Condition
+    return CheckSingleCondition(Condition);
+}
+
+bool UNarrativePreviewQuestStore::CheckSingleCondition(const FString& Condition)
+{
+    FString LHS, RHS;
+    FString Op;
+
+    // 1. Determine Operator (Greedy match: Check 2-char ops before 1-char ops)
+    if (Condition.Contains(TEXT(">=")))      { Op = ">="; }
+    else if (Condition.Contains(TEXT("<="))) { Op = "<="; }
+    else if (Condition.Contains(TEXT("!="))) { Op = "!="; }
+    else if (Condition.Contains(TEXT("=="))) { Op = "=="; }
+    else if (Condition.Contains(TEXT(">")))  { Op = ">"; }
+    else if (Condition.Contains(TEXT("<")))  { Op = "<"; }
+    else
+    {
+        UE_LOG(LogTemp, Error, TEXT("Logic Parse Error: No valid operator found in [%s]"), *Condition);
+        return false;
+    }
+
+    // Split
+    Condition.Split(Op, &LHS, &RHS);
+    LHS.TrimStartAndEndInline();
+    RHS.TrimStartAndEndInline();
+
+    // 2. Fetch Current Value
+    // We try to guess the type based on the Variable Name or the RHS format.
+    
+	// --- QUEST CHECK ---
+	if (LHS.StartsWith("QuestState_", ESearchCase::IgnoreCase))
+	{
+		// 1. Extract Name
+		FString QuestNameStr = LHS.RightChop(11);
+        
+		// 2. AGGRESSIVE CLEANUP
+		// Remove spaces that might have snuck in (e.g. "QuestState_ FindRing")
+		QuestNameStr.TrimStartAndEndInline();
+        
+		// 3. Lookup
+		FName QuestID(*QuestNameStr);
+		EQuestStageState State = GetQuestState(QuestID);
+        
+		FString StateStr;
+		switch (State) {
+		case EQuestStageState::None:      StateStr="None"; break;
+		case EQuestStageState::Started:   StateStr="Started"; break;
+		case EQuestStageState::Completed: StateStr="Completed"; break;
+		case EQuestStageState::Failed:    StateStr="Failed"; break;
+		case EQuestStageState::Abandoned: StateStr="Abandoned"; break;
+		}
+
+		// 4. Debugging Output (Check Output Log to see mismatch)
+		 UE_LOG(LogTemp, Log, TEXT("Quest Logic: ID='%s' | StoreState='%s' | Required='%s' | Operator='%s'"), 
+		    *QuestNameStr, *StateStr, *RHS, *Op);
+
+		if (Op == "==") return StateStr.Equals(RHS, ESearchCase::IgnoreCase);
+		if (Op == "!=") return !StateStr.Equals(RHS, ESearchCase::IgnoreCase);
+		return false;
+	}
+
+    // --- NUMERIC CHECK (Int/Float) ---
+    // If the Required Value (RHS) is a number, treat as math
+    if (RHS.IsNumeric())
+    {
+        int32 Current = GetInt(FName(*LHS)); // Defaults to 0 if missing
+        int32 Req = FCString::Atoi(*RHS);
+
+        if (Op == "==") return Current == Req;
+        if (Op == "!=") return Current != Req;
+        if (Op == ">=") return Current >= Req;
+        if (Op == "<=") return Current <= Req;
+        if (Op == ">")  return Current >  Req;
+        if (Op == "<")  return Current <  Req;
+    }
+
+    // --- BOOLEAN CHECK ---
+    if (RHS.Equals("true", ESearchCase::IgnoreCase) || RHS.Equals("false", ESearchCase::IgnoreCase))
+    {
+        bool bCurrent = GetBool(FName(*LHS));
+        bool bReq = RHS.ToBool();
+        
+        if (Op == "==") return bCurrent == bReq;
+        if (Op == "!=") return bCurrent != bReq;
+        // >, < don't make sense for bools, usually return false
+        return false;
+    }
+
+    // --- STRING CHECK ---
+    // Fallback to string comparison
+    FString CurrentStr = GetStr(FName(*LHS));
+    if (Op == "==") return CurrentStr.Equals(RHS, ESearchCase::IgnoreCase);
+    if (Op == "!=") return !CurrentStr.Equals(RHS, ESearchCase::IgnoreCase);
+
+    return false;
+}
+
 void UNarrativePreviewQuestStore::StartQuest(FName QuestID)
 {
 	if (!QuestID.IsNone())
@@ -38,6 +155,7 @@ void UNarrativePreviewQuestStore::AbandonQuest(FName QuestID)
 		UE_LOG(LogTemp, Log, TEXT("[PreviewQuestStore] AbandonQuest -> %s"), *QuestID.ToString());
 	}
 }
+
 
 EQuestStageState UNarrativePreviewQuestStore::GetQuestState(FName QuestID) const
 {

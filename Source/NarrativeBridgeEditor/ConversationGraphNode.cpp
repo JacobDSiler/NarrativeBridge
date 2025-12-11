@@ -1,29 +1,21 @@
 #include "ConversationGraphNode.h"
 
 #include "ConversationGraphSchema.h"
+#include "DialogueRunnerComponent.h"
 #include "EdGraph/EdGraphPin.h"
 
 // ConversationGraphNode.cpp
 void UConversationGraphNode::AllocateDefaultPins()
 {
 	FEdGraphPinType FlowType;
-	FlowType.PinCategory = UConversationGraphSchema::PC_ConversationFlow;
+	// THIS MUST MATCH THE SCHEMA EXACTLY
+	FlowType.PinCategory = UConversationGraphSchema::PC_ConversationFlow; 
 
 	// Input
-	{
-		UEdGraphPin* InPin = CreatePin(EGPD_Input, FlowType, TEXT("In"));
-		InPin->bHidden = false;
-		InPin->bNotConnectable = false;
-		InPin->bDefaultValueIsIgnored = true;
-	}
+	CreatePin(EGPD_Input, FlowType, TEXT("In"));
 
 	// Output
-	{
-		UEdGraphPin* OutPin = CreatePin(EGPD_Output, FlowType, TEXT("Out"));
-		OutPin->bHidden = false;
-		OutPin->bNotConnectable = false;
-		OutPin->bDefaultValueIsIgnored = true;
-	}
+	CreatePin(EGPD_Output, FlowType, TEXT("Out"));
 }
 
 
@@ -38,4 +30,39 @@ FText UConversationGraphNode::GetNodeTitle(ENodeTitleType::Type TitleType) const
 	return FText::FromName(PageId);
 }
 
+FLinearColor UConversationGraphNode::GetNodeTitleColor() const
+{
+	// 1. Highlight if active in Preview (Orange/Yellow)
+	if (bIsActiveNode) 
+	{
+		return FLinearColor(0.8f, 0.4f, 0.0f);
+	}
 
+	// 2. Highlight if this is the "Start" node (Green)
+	if (PageId == FName("Start"))
+	{
+		return FLinearColor(0.2f, 0.8f, 0.2f); 
+	}
+
+	// Default (Grey)
+	return FLinearColor(0.1f, 0.1f, 0.1f);
+}
+
+void UConversationGraphNode::PostEditImport()
+{
+	Super::PostEditImport();
+	// Generate new ID on Paste
+	CreateNewGuid();
+	PageId = FName(*FString::Printf(TEXT("Page_%s"), *FGuid::NewGuid().ToString().Left(8)));
+}
+
+void UConversationGraphNode::PostDuplicate(bool bDuplicateForPIE)
+{
+	Super::PostDuplicate(bDuplicateForPIE);
+	// Generate new ID on Duplicate (Ctrl+W)
+	if (!bDuplicateForPIE)
+	{
+		CreateNewGuid();
+		PageId = FName(*FString::Printf(TEXT("Page_%s"), *FGuid::NewGuid().ToString().Left(8)));
+	}
+}

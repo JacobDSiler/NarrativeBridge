@@ -5,6 +5,7 @@
 #include "EdGraph/EdGraphNode.h"
 #include "ConversationGraphNode.generated.h"
 
+struct FNB_DialogueChoice;
 /**
  * A single node in the Conversation Graph Editor.
  * Holds dialogue preview text + page ID + speaker + tags.
@@ -26,8 +27,12 @@ public:
         FName Speaker;
 
         // Editable list of tags
+        UPROPERTY(EditAnywhere)
+        TMap<FName, FString> Tags;
+        
+        // Editable list of choices
         UPROPERTY(EditAnywhere, Category="Conversation")
-        TArray<FString> Tags;
+        TArray<FNB_DialogueChoice> Choices;
 
 
         /** First line of text on this page (preview aid) */
@@ -55,20 +60,19 @@ public:
         virtual FText GetNodeTitle(ENodeTitleType::Type TitleType) const override;
 
         /** Highlights the node when active in preview */
-        virtual FLinearColor GetNodeTitleColor() const override
-        {
-                return bIsActiveNode ? FLinearColor::Yellow : FLinearColor::White;
-        }
+        virtual FLinearColor GetNodeTitleColor() const override;
 
         virtual void NodeConnectionListChanged() override
         {
                 Modify();
         }
 
-        virtual void PostEditChangeProperty(FPropertyChangedEvent& PropertyChangedEvent) override
-        {
-                Super::PostEditChangeProperty(PropertyChangedEvent);
-        }
+        // virtual void PostEditChangeProperty(FPropertyChangedEvent& PropertyChangedEvent) override
+        // {
+        //         Super::PostEditChangeProperty(PropertyChangedEvent);
+        // }
 
+        virtual void PostEditImport() override;
+        virtual void PostDuplicate(bool bDuplicateForPIE) override;
 
 };

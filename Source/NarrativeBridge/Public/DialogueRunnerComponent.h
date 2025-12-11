@@ -35,6 +35,8 @@ struct NARRATIVEBRIDGE_API FNB_DialoguePage
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) TArray<FNB_DialogueLine> Lines;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) TArray<FNB_DialogueChoice> Choices;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) TMap<FName, FString> Tags;
+	// Stores the X/Y position of the node in the graph editor
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) FVector2D GraphPosition = FVector2D(0.f, 0.f); 
 };
 
 

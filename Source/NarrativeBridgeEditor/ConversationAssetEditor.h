@@ -6,7 +6,9 @@
 #include "NarrativeQuestSubsystem.h"   // FQuestRuntimeState, EQuestStageState
 #include "NarrativePreviewQuestStore.h"
 #include "GraphEditor.h"               // <-- Needed for SGraphEditor & FGraphPanelSelectionSet
-
+#include "Misc/Paths.h"
+#include "Framework/Commands/Commands.h"
+#include "Styling/AppStyle.h"
 
 class UNarrativePreviewQuestStore;
 class UConversationGraph;
@@ -20,6 +22,32 @@ struct FConversationPreviewEntry
 {
     FText Speaker;
     FText Text;
+    FName PageId;
+    int32 LineIndex;
+};
+
+
+
+// Define our custom commands
+class FConversationCommands : public TCommands<FConversationCommands>
+{
+public:
+    FConversationCommands()
+        : TCommands<FConversationCommands>(
+            TEXT("ConversationEditor"), 
+            NSLOCTEXT("Contexts", "ConversationEditor", "Conversation Editor"), 
+            NAME_None, 
+            FAppStyle::GetAppStyleSetName()
+        )
+    {}
+
+    // The actual commands
+    TSharedPtr<FUICommandInfo> AlignHorizontal;
+    TSharedPtr<FUICommandInfo> AlignVertical;
+    TSharedPtr<FUICommandInfo> AlignGrid;
+
+    // Registration logic
+    virtual void RegisterCommands() override;
 };
 
 
@@ -32,6 +60,9 @@ public:
     FConversationAssetEditor();
     virtual ~FConversationAssetEditor() override;
 
+    // EXTEND TOOLBAR
+    void ExtendToolbar();
+    
     void InitConversationEditor(
         UConversationMock* InConversation,
         const EToolkitMode::Type Mode,
@@ -50,12 +81,15 @@ public:
     }
     virtual void RegisterTabSpawners(const TSharedRef<FTabManager>& InTabManager) override;
     virtual void UnregisterTabSpawners(const TSharedRef<FTabManager>& InTabManager) override;
+    void SaveSidecarJson();
+    void LoadSidecarJson();
     virtual void SaveAsset_Execute() override;
 
     // ────────────────────────────────────────────────────────────────
     // FGCObject
     // ────────────────────────────────────────────────────────────────
     virtual void AddReferencedObjects(FReferenceCollector& Collector) override;
+    virtual FString GetReferencerName() const override { return TEXT("FConversationAssetEditor"); }
 
     // ────────────────────────────────────────────────────────────────
     // Preview API
@@ -63,7 +97,9 @@ public:
     UConversationMock* GetConversation() const { return Conversation; }
     void StartPreviewFromStart();
     void StartPreviewFromSelection();
-    void StopPreview();
+    void StartSmartPreview();
+    // Update signature
+    void StopPreview(bool bClearState = true);
     void PreviewAdvance();
     void PreviewChoose(int32 ChoiceIndex);
 
@@ -72,10 +108,16 @@ private:
     // ==================================================================
     // Core editor helpers
     // ==================================================================
+    // Initialize to nullptr to prevent random crashes/logic errors
+    
+    
+
     void BuildGraphFromConversation();
     void SyncGraphBackToConversation();
     void BindGraphEvents();
+    
 
+    void OnGraphChanged(const FEdGraphEditAction& Action);
     void OnGraphSelectionChanged(const TSet<UObject*>& Objects);
     // Node/Graph tab spawners
     TSharedRef<class SDockTab> SpawnGraphTab(const FSpawnTabArgs& Args);
@@ -99,8 +141,25 @@ private:
     FText GetIntStateText() const;
     FText GetStrStateText() const;
     FText GetQuestStateText() const;
+    FString GetSidecarJsonPath() const;
 
+    // Holds options: "Started", "Completed", etc.
+    TArray<TSharedPtr<FString>> QuestStateOptions;
 
+    public:
+    // ==================================================================
+    // NEW: Graph organization actions
+    // ==================================================================
+    enum class ENodeLayoutType
+    {
+        Horizontal,
+        Vertical,
+        Grid
+    };
+
+    void ArrangeSelectedNodes(ENodeLayoutType LayoutType);
+
+private:
     // ==================================================================
     // NEW: Graph editing actions (delete, cut, copy later)
     // ==================================================================
@@ -110,8 +169,24 @@ private:
     // NEW: Command list for graph editor (Delete, Cut/Copy later)
     TSharedPtr<FUICommandList> GraphEditorCommands;
 
+    // API for the Graph Node to request a safe rename
+    void RequestRenameNode(UConversationGraphNode* NodeToRename, const FName& NewName);
+    void RenameGraphReference(const FString& OldName, const FString& NewName, bool bIsQuest);
 
 private:
+    
+    TSharedPtr<class SVerticalBox> StateListContainer;
+    void RebuildStatePanel();
+public:
+    void PerformSmartRename(UConversationGraphNode* NodeToRename, FName NewName);
+    
+private:
+
+    // Recursion guard to prevent infinite loops during sync operations
+    bool bIsSyncing = false;
+
+    // Add this flag to prevent the graph from rebuilding constantly
+    bool bGraphBuilt = false; 
 
     // Tab IDs
     static const FName GraphTabId;
@@ -132,6 +207,7 @@ private:
 
     TSharedPtr<class SVerticalBox> ChoiceContainer;
     TSharedPtr<class STextBlock> TagSummaryTextBlock;
+    
 
     // ==================================================================
     // Preview State
@@ -152,5 +228,7 @@ private:
 
     TArray<FNB_DialogueChoice> CurrentChoices;
     FString CurrentTagSummary;
+
+    FActionMenuContent OnCreateGraphContextMenu(UEdGraph* InGraph, const UEdGraphNode* InNode, const UEdGraphPin* InPin, FMenuBuilder* MenuBuilder, bool bIsDebugging);
 };
 
