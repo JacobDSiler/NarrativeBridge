@@ -1,19 +1,22 @@
 {
-	"FileVersion": 3,
-	"EngineAssociation": "5.2",
-	"Category": "",
-	"Description": "",
-	"Modules": [
-		{ "Name": "NarrativeBridge",      "Type": "Runtime" },
-		{ "Name": "NarrativeBridgeEditor","Type": "Editor"  }
-	],
-	"Plugins": [
-		{
-			"Name": "ModelingToolsEditorMode",
-			"Enabled": true,
-			"TargetAllowList": [
-				"Editor"
-			]
-		}
-	]
+    "FileVersion": 3,
+    "EngineAssociation": "5.2",
+    "Category": "",
+    "Description": "",
+    "Modules": [
+        {
+            "Name": "NarrativeBridge",
+            "Type": "Runtime",
+            "LoadingPhase": "Default",
+            "AdditionalDependencies": [
+                "NarrativeCore"
+            ]
+        }
+    ],
+    "Plugins": [
+        {
+            "Name": "NarrativeBridge",
+            "Enabled": true
+        }
+    ]
 }

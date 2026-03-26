@@ -1,7 +1,7 @@
 using UnrealBuildTool;
 using System.Collections.Generic;
 
-public class NarrativeBridgeTarget : TargetRules
+public partial class NarrativeBridgeTarget : TargetRules
 {
     public NarrativeBridgeTarget(TargetInfo Target) : base(Target)
     {
