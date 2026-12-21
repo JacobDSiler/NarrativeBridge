@@ -49,6 +49,22 @@ struct FNB_CharacterEntry
 		meta=(MultiLine=true))
 	FString Relationships;
 
+	/**
+	 * Phonetic pronunciation hint for TTS — e.g. "air skin" for "Earskin".
+	 * When set, the character's name is replaced with this text before TTS.
+	 * Works with all TTS providers.
+	 */
+	UPROPERTY(EditAnywhere, Category="Character")
+	FString Pronunciation;
+
+	/**
+	 * IPA pronunciation for Google Cloud TTS — e.g. "ɛɹ.skɪn" for "Earskin".
+	 * When set, the name is wrapped in SSML phoneme tags for precise control.
+	 * OpenAI and ElevenLabs ignore this and use the Pronunciation field.
+	 */
+	UPROPERTY(EditAnywhere, Category="Character")
+	FString IPAPronunciation;
+
 	bool IsValid() const { return !Name.IsNone() && !Name.ToString().IsEmpty(); }
 };
 
@@ -84,7 +100,149 @@ struct FNB_GlossaryEntry
 		meta=(MultiLine=true))
 	FString Definition;
 
+	/**
+	 * Phonetic pronunciation hint for TTS engines — e.g. "AY-ther-vail".
+	 * When set, this replaces the Term in text sent to TTS so the voice speaks it
+	 * correctly. The original text in dialogue assets is unchanged.
+	 * Leave empty to let the TTS engine pronounce the term naturally.
+	 */
+	UPROPERTY(EditAnywhere, Category="Glossary")
+	FString Pronunciation;
+
+	/**
+	 * Optional IPA (International Phonetic Alphabet) pronunciation.
+	 * e.g. "ɛl.ɛ.kɹɑ" for "Elekra".
+	 *
+	 * When set AND the TTS provider is Google Cloud, the term is wrapped in an
+	 * SSML <phoneme> tag for precise pronunciation control. OpenAI and ElevenLabs
+	 * do not support SSML, so they fall back to the plain-text Pronunciation field above.
+	 *
+	 * Leave empty to use the plain-text pronunciation for all providers.
+	 */
+	UPROPERTY(EditAnywhere, Category="Glossary")
+	FString IPAPronunciation;
+
 	bool IsValid() const { return !Term.IsEmpty(); }
+};
+
+USTRUCT()
+struct FNB_LocationEntry
+{
+	GENERATED_BODY()
+
+	/** Location name — e.g. "The Rusty Compass", "Sky Bridge Level 3" */
+	UPROPERTY(EditAnywhere, Category="Location")
+	FString Name;
+
+	/** Physical description, sensory details, atmosphere. */
+	UPROPERTY(EditAnywhere, Category="Location", meta=(MultiLine=true))
+	FString Description;
+
+	/** Mood/atmosphere — e.g. "Tense", "Welcoming", "Eerie", "Bustling". */
+	UPROPERTY(EditAnywhere, Category="Location")
+	FString Mood;
+
+	/** Notable props, objects, or features at this location. */
+	UPROPERTY(EditAnywhere, Category="Location", meta=(MultiLine=true))
+	FString KeyFeatures;
+
+	/** Characters typically found here. */
+	UPROPERTY(EditAnywhere, Category="Location")
+	TArray<FName> ConnectedCharacters;
+
+	bool IsValid() const { return !Name.IsEmpty(); }
+};
+
+USTRUCT()
+struct FNB_EventEntry
+{
+	GENERATED_BODY()
+
+	/** Short event title — e.g. "The Patrol Disappears", "Dex's Map Reveals the Pattern" */
+	UPROPERTY(EditAnywhere, Category="Event")
+	FString Title;
+
+	/** What happens and why it matters. */
+	UPROPERTY(EditAnywhere, Category="Event", meta=(MultiLine=true))
+	FString Description;
+
+	/** Where does this event occur? */
+	UPROPERTY(EditAnywhere, Category="Event")
+	FString Location;
+
+	/** Characters involved in this event. */
+	UPROPERTY(EditAnywhere, Category="Event")
+	TArray<FName> Participants;
+
+	/** What triggers or causes this event? */
+	UPROPERTY(EditAnywhere, Category="Event", meta=(MultiLine=true))
+	FString Trigger;
+
+	/** What changes because of this event? Story consequences. */
+	UPROPERTY(EditAnywhere, Category="Event", meta=(MultiLine=true))
+	FString Consequences;
+
+	/**
+	 * Suggested sequence order (0-based). Multiple events can share the same
+	 * number for concurrent events. Used for editorial ordering only.
+	 */
+	UPROPERTY(EditAnywhere, Category="Event")
+	int32 SequenceOrder = 0;
+
+	bool IsValid() const { return !Title.IsEmpty(); }
+};
+
+/**
+ * A Scene is a self-contained dramatic unit with enough context to generate
+ * a full game sequence — conversations, barks, quests, camera directives.
+ * Think of it as a "recipe" the plugin can use to build playable content.
+ */
+USTRUCT()
+struct FNB_SceneEntry
+{
+	GENERATED_BODY()
+
+	/** Scene title — e.g. "Maren Warns the Traveller", "Dex Reveals the Map" */
+	UPROPERTY(EditAnywhere, Category="Scene")
+	FString Title;
+
+	/** Where the scene takes place. */
+	UPROPERTY(EditAnywhere, Category="Scene")
+	FString Location;
+
+	/** Characters who speak or act in this scene. */
+	UPROPERTY(EditAnywhere, Category="Scene")
+	TArray<FName> Participants;
+
+	/** The dramatic setup — what's happening when this scene starts. */
+	UPROPERTY(EditAnywhere, Category="Scene", meta=(MultiLine=true))
+	FString Setup;
+
+	/** The core conflict, tension, or question driving this scene. */
+	UPROPERTY(EditAnywhere, Category="Scene", meta=(MultiLine=true))
+	FString Conflict;
+
+	/** How the scene can resolve — possible outcomes. */
+	UPROPERTY(EditAnywhere, Category="Scene", meta=(MultiLine=true))
+	FString Resolution;
+
+	/** Emotional tone or atmosphere — e.g. "Suspicious warmth", "Rising dread". */
+	UPROPERTY(EditAnywhere, Category="Scene")
+	FString Tone;
+
+	/** Key dialogue moments or lines that should appear in this scene. */
+	UPROPERTY(EditAnywhere, Category="Scene", meta=(MultiLine=true))
+	FString DialogueHooks;
+
+	/** Connections to quests, variables, or other scenes. */
+	UPROPERTY(EditAnywhere, Category="Scene", meta=(MultiLine=true))
+	FString GameplayHooks;
+
+	/** Suggested sequence order within the narrative. Scenes with the same order can happen in any order. */
+	UPROPERTY(EditAnywhere, Category="Scene")
+	int32 SequenceOrder = 0;
+
+	bool IsValid() const { return !Title.IsEmpty(); }
 };
 
 // ============================================================================
@@ -99,7 +257,7 @@ struct FNB_GlossaryEntry
  * Create via: Right-click in Content Browser → Narrative → Game Context
  */
 UCLASS(BlueprintType, meta=(DisplayName="Narrative Game Context"))
-class UNarrativeGameContext : public UDataAsset
+class NARRATIVECORE_API UNarrativeGameContext : public UDataAsset
 {
 	GENERATED_BODY()
 
@@ -152,6 +310,20 @@ public:
 
 	UPROPERTY(EditAnywhere, Category="Glossary")
 	TArray<FNB_GlossaryEntry> Glossary;
+
+	// ── Locations, events and scenes ──────────────────────────────────────────
+
+	/** Places in the world, with the mood and features the AI should respect. */
+	UPROPERTY(EditAnywhere, Category="Locations")
+	TArray<FNB_LocationEntry> Locations;
+
+	/** Story events, in rough order. */
+	UPROPERTY(EditAnywhere, Category="Events")
+	TArray<FNB_EventEntry> Events;
+
+	/** Self-contained dramatic units the plugin can build playable content from. */
+	UPROPERTY(EditAnywhere, Category="Scenes")
+	TArray<FNB_SceneEntry> Scenes;
 
 	// ── Helpers ───────────────────────────────────────────────────────────────
 

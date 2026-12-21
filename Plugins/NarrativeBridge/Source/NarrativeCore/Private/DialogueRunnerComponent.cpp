@@ -1,6 +1,7 @@
 // Copyright Jacob Siler. All rights reserved.
 
 #include "DialogueRunnerComponent.h"
+#include "NarrativeActions.h"
 #include "NarrativeVariableRegistry.h"
 #include "DialogueStyle.h"
 #include "NarrativeBridgeSettings.h"
@@ -447,10 +448,44 @@ void UDialogueRunnerComponent::HandleConversationFinished(UDialogueRunnerCompone
 
 
 // ===========================================================================
+// Hold / release — lets `do` stage directions finish before the dialogue moves on
+// ===========================================================================
+void UDialogueRunnerComponent::HoldAdvance()
+{
+	++HoldCount;
+}
+
+void UDialogueRunnerComponent::ReleaseAdvance()
+{
+	HoldCount = FMath::Max(0, HoldCount - 1);
+	if (HoldCount == 0 && bAdvanceDeferred)
+	{
+		bAdvanceDeferred = false;
+		Advance();
+	}
+}
+
+void UDialogueRunnerComponent::RunActionScript(const FString& Script)
+{
+	HoldAdvance();
+	TWeakObjectPtr<UDialogueRunnerComponent> Weak(this);
+	UNarrativeActionSubsystem::RunScript(this, Script, [Weak]()
+	{
+		if (Weak.IsValid()) Weak->ReleaseAdvance();
+	});
+}
+
+// ===========================================================================
 // Advance — emit next line, skipping failed requires; filter choices
 // ===========================================================================
 void UDialogueRunnerComponent::Advance()
 {
+	if (HoldCount > 0)
+	{
+		bAdvanceDeferred = true;
+		return;
+	}
+
 	if (!Current)
 	{
 		if (bConversationActive)
@@ -713,6 +748,15 @@ void UDialogueRunnerComponent::ApplySetOrEvent(const TMap<FName, FString>& Tags)
 		if (Key == "event")
 		{
 			if (!Value.IsEmpty() && Bus) { FNB_EventPayload P; Bus->BroadcastEvent(FName(*Value), P); }
+			OnTag.Broadcast(Key, Value); OnTagNative.Broadcast(Key, Value);
+			continue;
+		}
+
+		if (Key == "do")
+		{
+			// Stage directions: "moveto player Guard; face player Guard; anim player /Game/..." (see NarrativeActions.h).
+			// The dialogue holds until they finish.
+			if (!Value.IsEmpty()) { const_cast<UDialogueRunnerComponent*>(this)->RunActionScript(Value); }
 			OnTag.Broadcast(Key, Value); OnTagNative.Broadcast(Key, Value);
 			continue;
 		}

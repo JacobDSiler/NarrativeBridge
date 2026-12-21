@@ -323,6 +323,19 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Narrative|Dialogue")
 	void Advance();
 
+	/**
+	 * Pause progress (Advance/Choose-goto) until ReleaseAdvance is called the same number of times.
+	 * Used by `do` tags: the dialogue waits for the scripted stage directions to finish.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Narrative|Dialogue")
+	void HoldAdvance();
+
+	UFUNCTION(BlueprintCallable, Category="Narrative|Dialogue")
+	void ReleaseAdvance();
+
+	UFUNCTION(BlueprintPure, Category="Narrative|Dialogue")
+	bool IsHeld() const { return HoldCount > 0; }
+
 	/** Choose a branch by 0-based index when the runner is waiting at a choice prompt. */
 	UFUNCTION(BlueprintCallable, Category="Narrative|Dialogue")
 	void Choose(int32 Index);
@@ -430,4 +443,8 @@ private:
 
 	UPROPERTY(Transient)
 	bool bConversationActive = false;
+
+	int32 HoldCount = 0;
+	bool bAdvanceDeferred = false;
+	void RunActionScript(const FString& Script);
 };

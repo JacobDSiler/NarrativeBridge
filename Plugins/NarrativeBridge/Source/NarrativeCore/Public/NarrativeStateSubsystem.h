@@ -7,13 +7,13 @@
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnNarrativeChanged, FName, KeyOrTag);
 
 USTRUCT(BlueprintType)
-struct NARRATIVECORE_API FNB_Facts
+struct FNB_Facts
 {
 	GENERATED_BODY()
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="NarrativeBridge|State") TMap<FName, int32>   Ints;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="NarrativeBridge|State") TMap<FName, float>   Floats;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="NarrativeBridge|State") TMap<FName, bool>    Bools;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="NarrativeBridge|State") TMap<FName, FString> Strings;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category="NarrativeBridge|State") TMap<FName, int32>   Ints;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category="NarrativeBridge|State") TMap<FName, float>   Floats;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category="NarrativeBridge|State") TMap<FName, bool>    Bools;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category="NarrativeBridge|State") TMap<FName, FString> Strings;
 };
 
 /**
@@ -108,6 +108,28 @@ public:
 	UFUNCTION(BlueprintCallable, Category="NarrativeBridge|State",
 		meta=(ToolTip="Seed default values from all Variable Registry assets. Called automatically at game start."))
 	void SeedFromRegistries();
+
+	// ── Save / Load ───────────────────────────────────────────────────────────
+
+	/**
+	 * Writes facts, tags and quest states to a save slot.
+	 * Quest states are included so one call captures the whole narrative layer.
+	 */
+	UFUNCTION(BlueprintCallable, Category="NarrativeBridge|State|Save",
+		meta=(ToolTip="Save all narrative state to a named slot."))
+	bool SaveState(const FString& SlotName = TEXT("NarrativeSave"), int32 UserIndex = 0);
+
+	UFUNCTION(BlueprintCallable, Category="NarrativeBridge|State|Save",
+		meta=(ToolTip="Load narrative state from a named slot, replacing current state."))
+	bool LoadState(const FString& SlotName = TEXT("NarrativeSave"), int32 UserIndex = 0);
+
+	UFUNCTION(BlueprintPure, Category="NarrativeBridge|State|Save",
+		meta=(ToolTip="Returns true if a narrative save exists in this slot."))
+	bool DoesSaveExist(const FString& SlotName = TEXT("NarrativeSave"), int32 UserIndex = 0) const;
+
+	UFUNCTION(BlueprintCallable, Category="NarrativeBridge|State|Save",
+		meta=(ToolTip="Clear all runtime narrative state. Does not delete save files."))
+	void ClearState();
 
 	// ── Raw Facts ────────────────────────────────────────────────────────────
 

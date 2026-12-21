@@ -10,6 +10,7 @@ public class NarrativeCore : ModuleRules
         {
             "Engine",
             "UMG",
+            "InputCore",
             "SlateCore",
             "CoreUObject",
             "Slate",

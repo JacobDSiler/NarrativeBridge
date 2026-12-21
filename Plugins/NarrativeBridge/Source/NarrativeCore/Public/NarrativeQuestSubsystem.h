@@ -1,4 +1,4 @@
-// Copyright ...
+// Copyright Jacob Siler. All rights reserved.
 
 #pragma once
 
@@ -23,10 +23,10 @@ struct FQuestRuntimeState
 {
 	GENERATED_BODY()
 
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Quest")
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, SaveGame, Category="Quest")
 	EQuestStageState State = EQuestStageState::None;
 
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Quest")
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, SaveGame, Category="Quest")
 	int32 CurrentStage = 0;
 };
 
@@ -61,7 +61,18 @@ public:
         UFUNCTION(BlueprintPure, Category="Quest")
         EQuestStageState GetQuestState(FName QuestID) const;
 
-        const TMap<FName, FQuestRuntimeState>& GetQuestStates() const { return QuestStates; }
+	/** Returns the IDs of every quest currently tracked by the subsystem. */
+	UFUNCTION(BlueprintPure, Category="Quest")
+	TArray<FName> GetTrackedQuestIds() const;
+
+	/** Returns a copy of every tracked quest's runtime state, keyed by quest ID. */
+	UFUNCTION(BlueprintPure, Category="Quest")
+	TMap<FName, FQuestRuntimeState> GetQuestStateMap() const { return QuestStates; }
+
+	const TMap<FName, FQuestRuntimeState>& GetQuestStates() const { return QuestStates; }
+
+	/** Replaces every tracked quest. Used by NarrativeStateSubsystem::LoadState and ClearState. */
+	void SetQuestStates(const TMap<FName, FQuestRuntimeState>& InStates) { QuestStates = InStates; }
 
 	/** Optional helper to log everything */
 	UFUNCTION(Exec)

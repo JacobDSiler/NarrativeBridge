@@ -4,7 +4,7 @@
 #include "Components/BoxComponent.h"
 #include "NarrativeTriggerComponent.generated.h"
 
-class UConversationMock;
+class UConversationAsset;
 
 /**
  * A trigger volume that can modify quest states or start dialogues when overlapped.
@@ -17,6 +17,14 @@ class NARRATIVECORE_API UNarrativeTriggerComponent : public UBoxComponent
 
 public:
 	UNarrativeTriggerComponent();
+
+	/**
+	 * Run this trigger's payload now: the quest update and/or the conversation.
+	 * This is what an overlap calls, so anything else that wants to start the
+	 * payload from code (a scripted entrance, a timer, another event) can call it too.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Narrative Logic")
+	void Fire(AActor* Instigator);
 
 protected:
 	virtual void BeginPlay() override;
@@ -45,9 +53,9 @@ public:
 	// Dialogue Logic
 	// -------------------------------------------------------------------------
 
-	/** If set, this conversation will start immediately upon overlap */
+	/** Assign a Conversation Asset to start when a player enters this trigger volume. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Narrative Logic")
-	UConversationMock* DialogueToStart;
+	UConversationAsset* DialogueToStart;
 
 	// -------------------------------------------------------------------------
 	// Settings

@@ -1,4 +1,4 @@
-// Copyright ...
+// Copyright Jacob Siler. All rights reserved.
 
 #include "NarrativeQuestSubsystem.h"
 
@@ -47,6 +47,13 @@ EQuestStageState UNarrativeQuestSubsystem::GetQuestState(FName QuestID) const
         return Q->State;
     }
     return EQuestStageState::None;
+}
+
+TArray<FName> UNarrativeQuestSubsystem::GetTrackedQuestIds() const
+{
+    TArray<FName> Ids;
+    QuestStates.GetKeys(Ids);
+    return Ids;
 }
 
 void UNarrativeQuestSubsystem::DebugPrintQuests()

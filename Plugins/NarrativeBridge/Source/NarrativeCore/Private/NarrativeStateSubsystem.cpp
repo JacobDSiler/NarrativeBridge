@@ -1,5 +1,7 @@
 #include "NarrativeStateSubsystem.h"
 #include "NarrativeQuestSubsystem.h"
+#include "NarrativeSaveGame.h"
+#include "Engine/GameInstance.h"
 #include "GameplayTagsManager.h"
 #include "Kismet/GameplayStatics.h"
 
@@ -199,4 +201,92 @@ bool UNarrativeStateSubsystem::EvaluateSimple(const FString& Expr) const
     }
 
     return false;
+}
+
+
+// ---------------------------------------------------------------------------
+// Save / Load
+// ---------------------------------------------------------------------------
+bool UNarrativeStateSubsystem::SaveState(const FString& SlotName, int32 UserIndex)
+{
+    if (SlotName.IsEmpty())
+    {
+        UE_LOG(LogTemp, Warning, TEXT("[NarrativeState] SaveState called with an empty slot name."));
+        return false;
+    }
+
+    UNarrativeSaveGame* Save = Cast<UNarrativeSaveGame>(
+        UGameplayStatics::CreateSaveGameObject(UNarrativeSaveGame::StaticClass()));
+    if (!Save)
+    {
+        return false;
+    }
+
+    Save->Facts = Facts;
+    Save->Tags = Tags;
+    if (const UGameInstance* GI = GetGameInstance())
+    {
+        if (const UNarrativeQuestSubsystem* Quests = GI->GetSubsystem<UNarrativeQuestSubsystem>())
+        {
+            Save->QuestStates = Quests->GetQuestStates();
+        }
+    }
+
+    const bool bOk = UGameplayStatics::SaveGameToSlot(Save, SlotName, UserIndex);
+    UE_LOG(LogTemp, Log, TEXT("[NarrativeState] SaveState '%s' -> %s"),
+        *SlotName, bOk ? TEXT("ok") : TEXT("FAILED"));
+    return bOk;
+}
+
+bool UNarrativeStateSubsystem::LoadState(const FString& SlotName, int32 UserIndex)
+{
+    if (!UGameplayStatics::DoesSaveGameExist(SlotName, UserIndex))
+    {
+        UE_LOG(LogTemp, Warning, TEXT("[NarrativeState] LoadState: no save in slot '%s'."), *SlotName);
+        return false;
+    }
+
+    const UNarrativeSaveGame* Save = Cast<UNarrativeSaveGame>(
+        UGameplayStatics::LoadGameFromSlot(SlotName, UserIndex));
+    if (!Save)
+    {
+        UE_LOG(LogTemp, Warning, TEXT("[NarrativeState] LoadState: slot '%s' is not a narrative save."), *SlotName);
+        return false;
+    }
+
+    Facts = Save->Facts;
+    Tags = Save->Tags;
+    if (const UGameInstance* GI = GetGameInstance())
+    {
+        if (UNarrativeQuestSubsystem* Quests = GI->GetSubsystem<UNarrativeQuestSubsystem>())
+        {
+            Quests->SetQuestStates(Save->QuestStates);
+        }
+    }
+
+    // Variables added to a registry after the save was written still get their defaults.
+    SeedFromRegistries();
+
+    OnChanged.Broadcast(NAME_None);
+    UE_LOG(LogTemp, Log, TEXT("[NarrativeState] LoadState '%s' -> ok"), *SlotName);
+    return true;
+}
+
+bool UNarrativeStateSubsystem::DoesSaveExist(const FString& SlotName, int32 UserIndex) const
+{
+    return UGameplayStatics::DoesSaveGameExist(SlotName, UserIndex);
+}
+
+void UNarrativeStateSubsystem::ClearState()
+{
+    Facts = FNB_Facts();
+    Tags.Reset();
+    if (const UGameInstance* GI = GetGameInstance())
+    {
+        if (UNarrativeQuestSubsystem* Quests = GI->GetSubsystem<UNarrativeQuestSubsystem>())
+        {
+            Quests->SetQuestStates(TMap<FName, FQuestRuntimeState>());
+        }
+    }
+    OnChanged.Broadcast(NAME_None);
 }

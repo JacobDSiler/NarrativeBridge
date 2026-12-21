@@ -30,10 +30,6 @@ void UNarrativeTriggerComponent::OnOverlapBegin(
 	bool                 /*bFromSweep*/,
 	const FHitResult&    /*SweepResult*/)
 {
-	// Already fired and configured to fire once
-	if (bHasTriggered && bTriggerOnce)
-		return;
-
 	if (!OtherActor)
 		return;
 
@@ -44,6 +40,15 @@ void UNarrativeTriggerComponent::OnOverlapBegin(
 		if (OtherActor != PlayerPawn)
 			return;
 	}
+
+	Fire(OtherActor);
+}
+
+void UNarrativeTriggerComponent::Fire(AActor* /*Instigator*/)
+{
+	// Already fired and configured to fire once
+	if (bHasTriggered && bTriggerOnce)
+		return;
 
 	bool bDidSomething = false;
 	UGameInstance* GI = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
