@@ -1,0 +1,298 @@
+{
+	"startPageId": "Start",
+	"pages": [
+		{
+			"pageId": "StartHasRing",
+			"lines": [
+				{
+					"speaker": "Villager",
+					"text": "Oh! Is that my ring you have there?",
+					"tags": {}
+				}
+			],
+			"choices": [
+				{
+					"text": "Yes, I found it near the river!",
+					"tags": {
+						"QuestStart": "FindRing",
+						"QuestComplete": "FindRing",
+						"goto": "QuestCompletePage"
+					}
+				},
+				{
+					"text": "No, this isn't yours.",
+					"tags": {
+						"goto": "DeclineQuest"
+					}
+				}
+			],
+			"tags": {
+				"require": "HasRing==true && QuestState_FindRing==None"
+			},
+			"graphPosition": {
+				"x": -592,
+				"y": -640
+			}
+		},
+		{
+			"pageId": "Start",
+			"lines": [
+				{
+					"speaker": "Villager",
+					"text": "Oh no! I lost my wedding ring near the river. Could you please help me find it?",
+					"tags": {}
+				}
+			],
+			"choices": [
+				{
+					"text": "Sure, I'll help look for it.",
+					"tags": {
+						"require": "QuestState_FindRing==None",
+						"QuestStart": "FindRing",
+						"setdefault": "HasRing=false",
+						"goto": "AcceptQuest"
+					}
+				},
+				{
+					"text": "Not right now, sorry.",
+					"tags": {
+						"require": "QuestState_FindRing==None",
+						"goto": "DeclineQuest"
+					}
+				}
+			],
+			"tags": {
+				"require": "QuestState_FindRing==None && HasRing!=true"
+			},
+			"graphPosition": {
+				"x": -592,
+				"y": -320
+			}
+		},
+		{
+			"pageId": "QuestActive",
+			"lines": [
+				{
+					"speaker": "Villager",
+					"text": "Have you found my ring yet?",
+					"tags": {}
+				}
+			],
+			"choices": [
+				{
+					"text": "Not yet, sorry.",
+					"tags": {
+						"goto": "ReturnEmpty"
+					}
+				},
+				{
+					"text": "Can you remind me where you lost it?",
+					"tags": {
+						"goto": "Reminder"
+					}
+				}
+			],
+			"tags": {
+				"require": "QuestState_FindRing==Started && HasRing==false"
+			},
+			"graphPosition": {
+				"x": -592,
+				"y": 0
+			}
+		},
+		{
+			"pageId": "QuestActiveHasRing",
+			"lines": [
+				{
+					"speaker": "Villager",
+					"text": "Oh, do you have it?",
+					"tags": {}
+				}
+			],
+			"choices": [
+				{
+					"text": "Yes, here it is!",
+					"tags": {
+						"QuestComplete": "FindRing",
+						"set": "HasRing=false",
+						"goto": "QuestCompletePage"
+					}
+				},
+				{
+					"text": "I still haven't found it... as far as you know.",
+					"tags": {
+						"goto": "ThanksAnyway"
+					}
+				}
+			],
+			"tags": {
+				"require": "QuestState_FindRing==Started && HasRing==true"
+			},
+			"graphPosition": {
+				"x": -592,
+				"y": 320
+			}
+		},
+		{
+			"pageId": "QuestDone",
+			"lines": [
+				{
+					"speaker": "Villager",
+					"text": "It feels good knowing my ring is safe again. Thank you.",
+					"tags": {}
+				}
+			],
+			"choices": [
+				{
+					"text": "Just checking how you're doing!",
+					"tags": {
+						"goto": "CompletedIdle"
+					}
+				}
+			],
+			"tags": {
+				"require": "QuestState_FindRing==Completed"
+			},
+			"graphPosition": {
+				"x": -592,
+				"y": 640
+			}
+		},
+		{
+			"pageId": "AcceptQuest",
+			"lines": [
+				{
+					"speaker": "Villager",
+					"text": "Thank you! Please bring it back to me if you find it.",
+					"tags": {}
+				}
+			],
+			"choices": [],
+			"tags": {},
+			"graphPosition": {
+				"x": 16,
+				"y": -72
+			}
+		},
+		{
+			"pageId": "DeclineQuest",
+			"lines": [
+				{
+					"speaker": "Villager",
+					"text": "Oh\u2026 I understand. If you change your mind, please come back.",
+					"tags": {}
+				}
+			],
+			"choices": [],
+			"tags": {},
+			"graphPosition": {
+				"x": 816,
+				"y": 128
+			}
+		},
+		{
+			"pageId": "ReturnEmpty",
+			"lines": [
+				{
+					"speaker": "Villager",
+					"text": "Please keep looking. It must be around the river somewhere\u2026",
+					"tags": {}
+				}
+			],
+			"choices": [],
+			"tags": {},
+			"graphPosition": {
+				"x": 416,
+				"y": 128
+			}
+		},
+		{
+			"pageId": "Reminder",
+			"lines": [
+				{
+					"speaker": "Villager",
+					"text": "I lost it near the old bridge by the river. The current is weak there, so it can't have gone far.",
+					"tags": {}
+				}
+			],
+			"choices": [
+				{
+					"text": "Got it, I'll keep looking.",
+					"tags": {
+						"goto": "ReturnEmpty"
+					}
+				}
+			],
+			"tags": {},
+			"graphPosition": {
+				"x": 816,
+				"y": -272
+			}
+		},
+		{
+			"pageId": "QuestCompletePage",
+			"lines": [
+				{
+					"speaker": "Villager",
+					"text": "I'm so relieved! Now the world makes sense again.",
+					"tags": {}
+				}
+			],
+			"choices": [],
+			"tags": {},
+			"graphPosition": {
+				"x": 16,
+				"y": -272
+			}
+		},
+		{
+			"pageId": "ThanksAnyway",
+			"lines": [
+				{
+					"speaker": "Villager",
+					"text": "Thanks for your effort so far! I hope you can find it soon. Don't give up!",
+					"tags": {}
+				}
+			],
+			"choices": [],
+			"tags": {},
+			"graphPosition": {
+				"x": 416,
+				"y": -72
+			}
+		},
+		{
+			"pageId": "CompletedIdle",
+			"lines": [
+				{
+					"speaker": "Villager",
+					"text": "Thank you again. I really thought it was gone forever.",
+					"tags": {}
+				}
+			],
+			"choices": [],
+			"tags": {},
+			"graphPosition": {
+				"x": 416,
+				"y": -272
+			}
+		},
+		{
+			"pageId": "Failure",
+			"lines": [
+				{
+					"speaker": "NPC",
+					"text": "Well... That sucks. Thanks for trying, I guess.",
+					"tags": {}
+				}
+			],
+			"choices": [],
+			"tags": {},
+			"graphPosition": {
+				"x": 816,
+				"y": -72
+			}
+		}
+	],
+	"nativeClass": "None"
+}

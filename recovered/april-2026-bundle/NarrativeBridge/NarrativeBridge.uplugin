@@ -1,0 +1,27 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "1.0",
+  "FriendlyName": "Narrative Bridge",
+  "Description": "A modular Narrative and Quest system.",
+  "Category": "Narrative",
+  "Modules": [
+    {
+      "Name": "NarrativeCore",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    },
+    {
+      "Name": "NarrativeDialogueEditor",
+      "Type": "Editor",
+      "LoadingPhase": "Default",
+      "AdditionalDependencies": [ "NarrativeCore" ]
+    },
+    {
+      "Name": "NarrativeQuestEditor",
+      "Type": "Editor",
+      "LoadingPhase": "Default",
+      "AdditionalDependencies": [ "NarrativeCore" ]
+    }
+  ]
+}

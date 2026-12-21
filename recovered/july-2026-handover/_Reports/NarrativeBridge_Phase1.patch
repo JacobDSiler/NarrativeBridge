@@ -1,0 +1,1213 @@
+diff --git a/Source/NarrativeCore/NarrativeCore.Build.cs b/Source/NarrativeCore/NarrativeCore.Build.cs
+index a43c5c6..6bd62b0 100644
+--- a/Source/NarrativeCore/NarrativeCore.Build.cs
++++ b/Source/NarrativeCore/NarrativeCore.Build.cs
+@@ -17,7 +17,15 @@ public class NarrativeCore : ModuleRules
+             "GameplayTags",
+             "DeveloperSettings"
+         });
+-        
++
++        // NarrativeRegistrySeeder.cpp includes AssetRegistry/AssetRegistryModule.h.
++        // It currently resolves transitively through Engine, which is fragile and breaks
++        // under stricter IWYU enforcement in newer engine versions. Declare it.
++        PrivateDependencyModuleNames.AddRange(new string[]
++        {
++            "AssetRegistry"
++        });
++
+         if (Target.bBuildEditor)
+         {
+             PrivateDependencyModuleNames.AddRange(new string[] 
+diff --git a/Source/NarrativeCore/Private/NBTestBootStrap.cpp b/Source/NarrativeCore/Private/NBTestBootStrap.cpp
+index 106566f..10f08d1 100644
+--- a/Source/NarrativeCore/Private/NBTestBootStrap.cpp
++++ b/Source/NarrativeCore/Private/NBTestBootStrap.cpp
+@@ -1,6 +1,6 @@
+ // Copyright Jacob Siler. All rights reserved.
+ 
+-#include "NBTestBootstrap.h"
++#include "NBTestBootStrap.h"
+ #include "DialogueRunnerComponent.h"
+ #include "Kismet/GameplayStatics.h"
+ 
+diff --git a/Source/NarrativeCore/Private/NarrativeBridgeSettings.cpp b/Source/NarrativeCore/Private/NarrativeBridgeSettings.cpp
+new file mode 100644
+index 0000000..392416b
+--- /dev/null
++++ b/Source/NarrativeCore/Private/NarrativeBridgeSettings.cpp
+@@ -0,0 +1,110 @@
++// Copyright Jacob Siler. All rights reserved.
++
++#include "NarrativeBridgeSettings.h"
++
++#include "Misc/ConfigCacheIni.h"
++
++DEFINE_LOG_CATEGORY_STATIC(LogNarrativeBridgeSettings, Log, All);
++
++bool UNarrativeBridgeSettings::IsBYOK() const
++{
++	if (AIProvider == ENB_AIProvider::Worker)
++	{
++		return false;
++	}
++
++	const UNarrativeBridgeUserSettings* UserSettings = UNarrativeBridgeUserSettings::Get();
++	return UserSettings && !UserSettings->AIDirectKey.IsEmpty();
++}
++
++FString UNarrativeBridgeUserSettings::GetEffectiveWorkerKey()
++{
++	if (const UNarrativeBridgeUserSettings* UserSettings = UNarrativeBridgeUserSettings::Get())
++	{
++		if (!UserSettings->AIWorkerKey.IsEmpty())
++		{
++			return UserSettings->AIWorkerKey;
++		}
++	}
++
++	// ------------------------------------------------------------------------
++	// TODO (pre-launch, blocking): replace with a per-customer trial token.
++	//
++	// This shared key is the same string for every install, and Fab distributes
++	// plugin source, so it is recoverable with grep rather than reverse engineering.
++	// One shared key means: no way to meter usage per customer, no way to ban a
++	// single abuser without cutting off everyone, and no upper bound on cost as
++	// sales grow.
++	//
++	// Replacement: customer redeems their Fab order ID for a token, stored in
++	// UNarrativeBridgeUserSettings::AIWorkerKey and validated worker-side against
++	// a per-token allowance. Everything else already flows through this function.
++	// ------------------------------------------------------------------------
++	return TEXT("NB_SHARED_KEY_REDACTED");
++}
++
++void UNarrativeBridgeUserSettings::MigrateLegacyKeys()
++{
++#if WITH_EDITOR
++	UNarrativeBridgeUserSettings* UserSettings = UNarrativeBridgeUserSettings::GetMutable();
++	const UNarrativeBridgeSettings* ProjectSettings = UNarrativeBridgeSettings::Get();
++
++	if (!UserSettings || !ProjectSettings || !GConfig)
++	{
++		return;
++	}
++
++	// Read the legacy values straight out of the ini rather than through a reflected
++	// property. The properties no longer exist, and going through GConfig also means we
++	// can remove the keys from the file: UObject::SaveConfig() on a `defaultconfig`
++	// class writes Saved/Config/.../Game.ini, NOT Config/DefaultGame.ini, so it would
++	// have left the committed, cooked copy of the secret exactly where it was.
++	const FString Section  = TEXT("/Script/NarrativeCore.NarrativeBridgeSettings");
++	const FString ConfigFile = ProjectSettings->GetDefaultConfigFilename();
++
++	FString LegacyWorkerKey;
++	FString LegacyDirectKey;
++	GConfig->GetString(*Section, TEXT("AIWorkerKey"), LegacyWorkerKey, ConfigFile);
++	GConfig->GetString(*Section, TEXT("AIDirectKey"), LegacyDirectKey, ConfigFile);
++
++	if (LegacyWorkerKey.IsEmpty() && LegacyDirectKey.IsEmpty())
++	{
++		return;
++	}
++
++	// Only adopt a legacy value if the per-user slot is still empty, so a key the user
++	// has already set here is never clobbered by a stale one from DefaultGame.ini.
++	bool bAdoptedAny = false;
++
++	if (!LegacyWorkerKey.IsEmpty() && UserSettings->AIWorkerKey.IsEmpty())
++	{
++		UserSettings->AIWorkerKey = LegacyWorkerKey;
++		bAdoptedAny = true;
++	}
++
++	if (!LegacyDirectKey.IsEmpty() && UserSettings->AIDirectKey.IsEmpty())
++	{
++		UserSettings->AIDirectKey = LegacyDirectKey;
++		bAdoptedAny = true;
++	}
++
++	if (bAdoptedAny)
++	{
++		UserSettings->SaveConfig();
++	}
++
++	// Remove the old entries regardless of whether they were adopted. Leaving a secret
++	// in DefaultGame.ini is the bug being fixed; if it was not adopted, that is because
++	// a newer key already exists, so the old one is dead weight either way.
++	GConfig->RemoveKey(*Section, TEXT("AIWorkerKey"), ConfigFile);
++	GConfig->RemoveKey(*Section, TEXT("AIDirectKey"), ConfigFile);
++	GConfig->Flush(false, ConfigFile);
++
++	UE_LOG(LogNarrativeBridgeSettings, Warning,
++		TEXT("[NarrativeBridge] Moved API key(s) out of Config/DefaultGame.ini and into your "
++			 "per-user editor settings (Editor Preferences -> Plugins -> Narrative Bridge Keys). "
++			 "DefaultGame.ini is committed to source control and is cooked into packaged builds, "
++			 "so those keys were shipping inside released games. Commit the cleared file -- and "
++			 "treat any key that was already pushed as compromised and rotate it."));
++#endif // WITH_EDITOR
++}
+diff --git a/Source/NarrativeCore/Public/NBTestBootStrap.h b/Source/NarrativeCore/Public/NBTestBootStrap.h
+index fa51b26..dd43fd8 100644
+--- a/Source/NarrativeCore/Public/NBTestBootStrap.h
++++ b/Source/NarrativeCore/Public/NBTestBootStrap.h
+@@ -4,7 +4,10 @@
+ 
+ #include "CoreMinimal.h"
+ #include "GameFramework/Actor.h"
+-#include "NBTestBootstrap.generated.h"
++// NOTE: this must match the header's filename exactly, including case. UHT derives the
++// generated header name from the file, and on case-sensitive filesystems (Mac, Linux,
++// and Epic's own build machines) a mismatched capital fails the build outright.
++#include "NBTestBootStrap.generated.h"
+ 
+ class UDialogueRunnerComponent;
+ class UConversationAsset;
+diff --git a/Source/NarrativeCore/Public/NarrativeBridgeSettings.h b/Source/NarrativeCore/Public/NarrativeBridgeSettings.h
+index c0251bb..1bf15d1 100644
+--- a/Source/NarrativeCore/Public/NarrativeBridgeSettings.h
++++ b/Source/NarrativeCore/Public/NarrativeBridgeSettings.h
+@@ -36,8 +36,6 @@ public:
+ 	UNarrativeBridgeSettings()
+ 		: AIProvider(ENB_AIProvider::Worker)
+ 		, AIWorkerURL(TEXT("https://twilight-dew-e570.jacobdsiler.workers.dev/gemini"))
+-		, AIWorkerKey(TEXT(""))
+-		, AIDirectKey(TEXT(""))
+ 		, GeminiModel(TEXT("gemini-2.5-flash"))
+ 		, OpenAIModel(TEXT("gpt-4o-mini"))
+ 		, AITemperature(0.7f)
+@@ -63,24 +61,20 @@ public:
+ 			EditCondition="AIProvider==ENB_AIProvider::Worker", EditConditionHides))
+ 	FString AIWorkerURL;
+ 
+-	/**
+-	 * API key sent as X-NarrativeBridge-Key header.
+-	 * Leave empty to use the default demo key (rate-limited).
+-	 */
+-	UPROPERTY(config, EditAnywhere, Category="Worker",
+-		meta=(ToolTip="API key for the AI worker. Leave empty for the demo key (rate-limited).",
+-			EditCondition="AIProvider==ENB_AIProvider::Worker", EditConditionHides))
+-	FString AIWorkerKey;
+-
+-	// ============================================================
+-	// BYOK Settings (used when AIProvider == Gemini or OpenAI)
+-	// ============================================================
+-
+-	/** Your personal API key for the selected provider. Never shipped with builds. */
+-	UPROPERTY(config, EditAnywhere, Category="BYOK (Bring Your Own Key)",
+-		meta=(ToolTip="Your API key for the selected provider (Gemini or OpenAI).",
+-			EditCondition="AIProvider!=ENB_AIProvider::Worker", EditConditionHides))
+-	FString AIDirectKey;
++	// ------------------------------------------------------------
++	// NOTE: AIWorkerKey and AIDirectKey used to live here as `config` properties.
++	//
++	// This class is `config=Game, defaultconfig`, so they serialised into
++	// Config/DefaultGame.ini -- a file that is committed to source control and cooked
++	// into packaged builds. Anyone following the BYOK instructions was shipping their
++	// live Gemini or OpenAI key inside their released game.
++	//
++	// They now live on UNarrativeBridgeUserSettings (EditorPerProjectUserSettings),
++	// which is per-user and never packaged. Do not reintroduce a `config` key property
++	// on this class. Any values left behind in DefaultGame.ini by an older version are
++	// migrated and erased by UNarrativeBridgeUserSettings::MigrateLegacyKeys(), which
++	// reads them straight out of the ini rather than through reflection.
++	// ------------------------------------------------------------
+ 
+ 	/** Gemini model to use (e.g. gemini-2.5-flash, gemini-2.5-pro). */
+ 	UPROPERTY(config, EditAnywhere, Category="BYOK (Bring Your Own Key)",
+@@ -113,10 +107,7 @@ public:
+ 	// ============================================================
+ 
+ 	/** Returns true if the user has configured BYOK with a valid key. */
+-	bool IsBYOK() const
+-	{
+-		return AIProvider != ENB_AIProvider::Worker && !AIDirectKey.IsEmpty();
+-	}
++	bool IsBYOK() const;
+ 
+ 	virtual FName GetCategoryName() const override { return FName(TEXT("Plugins")); }
+ 
+@@ -125,3 +116,77 @@ public:
+ 		return GetDefault<UNarrativeBridgeSettings>();
+ 	}
+ };
++
++
++/**
++ * Per-user, per-project credentials for Narrative Bridge.
++ * Configure via Edit -> Editor Preferences -> Plugins -> Narrative Bridge Keys.
++ *
++ * Deliberately separate from UNarrativeBridgeSettings and deliberately stored in
++ * EditorPerProjectUserSettings rather than DefaultGame.ini:
++ *
++ *   - it is per-user, so keys are not shared through the team's source control;
++ *   - it is not cooked, so keys cannot end up inside a shipped game;
++ *   - it is editor-only, matching the fact that every AI feature is editor-only.
++ *
++ * Note: this class lives in the runtime module only because its sibling settings class
++ * does. Every consumer is editor code, and the EditorPerProjectUserSettings hierarchy is
++ * simply never populated in a packaged build -- which is exactly the safety property we
++ * want. Moving it to NarrativeDialogueEditor would be tidier if you ever refactor.
++ */
++UCLASS(config=EditorPerProjectUserSettings, meta=(DisplayName="Narrative Bridge Keys"))
++class NARRATIVECORE_API UNarrativeBridgeUserSettings : public UDeveloperSettings
++{
++	GENERATED_BODY()
++
++public:
++
++	/**
++	 * API key sent as the X-NarrativeBridge-Key header.
++	 * Leave empty to use the built-in trial allowance.
++	 */
++	UPROPERTY(config, EditAnywhere, Category="Worker",
++		meta=(PasswordField=true,
++			ToolTip="API key for the Narrative Bridge worker. Leave empty to use your trial allowance."))
++	FString AIWorkerKey;
++
++	/**
++	 * Your own API key for the selected provider (Gemini or OpenAI).
++	 * Stored per-user on this machine only. Never committed, never packaged.
++	 */
++	UPROPERTY(config, EditAnywhere, Category="BYOK (Bring Your Own Key)",
++		meta=(PasswordField=true,
++			ToolTip="Your API key for the selected provider. Stored on this machine only -- not committed to source control and not included in packaged builds."))
++	FString AIDirectKey;
++
++	virtual FName GetCategoryName() const override { return FName(TEXT("Plugins")); }
++
++	static UNarrativeBridgeUserSettings* GetMutable()
++	{
++		return GetMutableDefault<UNarrativeBridgeUserSettings>();
++	}
++
++	static const UNarrativeBridgeUserSettings* Get()
++	{
++		return GetDefault<UNarrativeBridgeUserSettings>();
++	}
++
++	/**
++	 * The value to send as X-NarrativeBridge-Key: the user's own key if they have set
++	 * one, otherwise the shared trial key.
++	 *
++	 * Single choke point on purpose. Every AI call site routes through here, so swapping
++	 * the shared-key fallback for per-customer trial tokens is a change to this function
++	 * alone rather than to five separate widgets.
++	 */
++	static FString GetEffectiveWorkerKey();
++
++	/**
++	 * Moves any keys left in DefaultGame.ini by an older version into this per-user
++	 * object, then blanks and re-saves the old file so the secret stops being tracked.
++	 *
++	 * Safe to call repeatedly; does nothing once there is nothing left to migrate.
++	 * Called once on editor module startup.
++	 */
++	static void MigrateLegacyKeys();
++};
+diff --git a/Source/NarrativeDialogueEditor/NarrativeDialogueEditor.Build.cs b/Source/NarrativeDialogueEditor/NarrativeDialogueEditor.Build.cs
+index 420598d..6649d53 100644
+--- a/Source/NarrativeDialogueEditor/NarrativeDialogueEditor.Build.cs
++++ b/Source/NarrativeDialogueEditor/NarrativeDialogueEditor.Build.cs
+@@ -18,8 +18,13 @@ public class NarrativeDialogueEditor : ModuleRules
+             "KismetWidgets",
+             "CoreUObject",
+             "Slate",
+-            "Core",
+-            "NarrativeBridge"
++            "Core"
++            // NOTE: do not add "NarrativeBridge" here. There is no module by that name
++            // inside this plugin -- only NarrativeCore and NarrativeDialogueEditor. It
++            // resolved against the host project's game module, which customers installing
++            // the plugin standalone will not have, so the plugin failed to build for them
++            // (and for Epic's submission toolchain). NarrativeCore is already listed as a
++            // private dependency below.
+         });
+ 
+ 		//
+@@ -37,9 +42,9 @@ public class NarrativeDialogueEditor : ModuleRules
+ 			"ApplicationCore",
+ 			"UnrealEd",
+ 			"ToolMenus",
+-			"PropertyEditor",
+-			"ContentBrowser",
+-			"AssetTools",
++			"PropertyEditor",
++			"ContentBrowser",
++			"AssetTools",
+ 			"EditorSubsystem",
+ 			"DesktopPlatform",
+ 			"KismetCompiler",
+@@ -61,4 +66,4 @@ public class NarrativeDialogueEditor : ModuleRules
+ 		});
+ 		
+ 	}
+-}
++}
+diff --git a/Source/NarrativeDialogueEditor/Private/ConversationAssetEditor.cpp b/Source/NarrativeDialogueEditor/Private/ConversationAssetEditor.cpp
+index d918196..50e7eaa 100644
+--- a/Source/NarrativeDialogueEditor/Private/ConversationAssetEditor.cpp
++++ b/Source/NarrativeDialogueEditor/Private/ConversationAssetEditor.cpp
+@@ -56,6 +56,16 @@
+ #include "Misc/Paths.h"
+ 
+ 
++namespace NarrativeBridge
++{
++    /**
++     * Shown on a graph node standing in for a page that has no lines (a choice-only
++     * hub, for example). It is a display affordance only and must never be written
++     * back into the asset as real dialogue -- see SyncGraphBackToConversation().
++     */
++    static const TCHAR* const EmptyPagePlaceholder = TEXT("(Empty page)");
++}
++
+ const FName FConversationAssetEditor::GraphTabId(TEXT("ConversationEditor_Graph"));
+ const FName FConversationAssetEditor::PreviewTabId(TEXT("ConversationEditor_Preview"));
+ const FName FConversationAssetEditor::StateTabId(TEXT("ConversationEditor_State"));
+@@ -297,6 +307,12 @@ void FConversationAssetEditor::InitConversationEditor(UConversationAsset* InConv
+     ConversationGraph->OnRenameNodeRequest.BindSP(this, &FConversationAssetEditor::RequestRenameNode);
+     ConversationGraph->Schema = UConversationGraphSchema::StaticClass();
+ 
++    // Because the graph is transient, node Modify() calls cannot reach the asset via
++    // their Outer chain. This back pointer is what lets graph edits mark the asset
++    // unsaved -- without it, typing dialogue into a node produced no save prompt and
++    // the work was discarded when the editor closed.
++    ConversationGraph->OwningConversation = Conversation;
++
+     // Initialize the Store immediately so the UI is editable before playing
+     PreviewStateStore = NewObject<UNarrativePreviewQuestStore>(GetTransientPackage());
+ 
+@@ -732,16 +748,17 @@ void FConversationAssetEditor::BindGraphEvents()
+ 
+ void FConversationAssetEditor::OnGraphChanged(const FEdGraphEditAction& Action)
+ {
+-    // Do not Sync here! It causes the crash by reloading the editor asset.
+-    // SyncGraphBackToConversation(); <--- DELETE THIS LINE
+-
+-    UE_LOG(LogTemp, Warning, TEXT("Called FConversationAssetEditor::OnGraphChanged!"));
+-    
+-    // Just mark the asset as needing save. This is safe and won't crash.
+-    // if (Conversation)
+-    // {
+-    //     Conversation->MarkPackageDirty();
+-    // }
++    // Deliberately do NOT sync here. SyncGraphBackToConversation() rebuilds the asset's
++    // page array, and calling it from inside a graph notification re-enters while the
++    // graph is mid-edit. Sync is driven from explicit points instead (save, paste,
++    // rename, arrange, JSON import).
++    //
++    // Marking dirty, however, is safe and necessary: without it, structural graph edits
++    // left the asset clean, so closing the editor discarded them with no prompt.
++    if (Conversation && !bIsSyncing)
++    {
++        Conversation->MarkPackageDirty();
++    }
+ }
+ 
+ void FConversationAssetEditor::OnGraphSelectionChanged(const TSet<UObject*>& NewSelection)
+@@ -896,6 +913,12 @@ void FConversationAssetEditor::RequestRenameNode(UConversationGraphNode* NodeToR
+                 // Collision found! Move the OTHER node out of the way.
+                 OtherNode->Modify();
+                 FString TempName = FString::Printf(TEXT("Page_%s"), *FGuid::NewGuid().ToString().Left(8));
++                // Record where it came from so the sync can carry its page across
++                // rather than rebuilding it and losing Lines[1..N].
++                if (OtherNode->PreviousPageId.IsNone())
++                {
++                    OtherNode->PreviousPageId = OtherNode->PageId;
++                }
+                 OtherNode->PageId = FName(*TempName);
+                 
+                 // Recursively update references to the node we just moved aside
+@@ -910,6 +933,13 @@ void FConversationAssetEditor::RequestRenameNode(UConversationGraphNode* NodeToR
+ 
+     // 2. Rename the Target Node
+     NodeToRename->Modify();
++    // The asset page still carries the old id. Record it so SyncGraphBackToConversation()
++    // can find and rename that page in place instead of rebuilding it from the node --
++    // a rebuild drops Lines[1..N], per-line Sound/LocalizationKey and line-level tags.
++    if (NodeToRename->PreviousPageId.IsNone())
++    {
++        NodeToRename->PreviousPageId = NodeToRename->PageId;
++    }
+     NodeToRename->PageId = NewName;
+ 
+     // 3. Update Asset "StartPageId" if needed
+@@ -1503,6 +1533,12 @@ void FConversationAssetEditor::PerformSmartRename(UConversationGraphNode* NodeTo
+             if (Other != NodeToRename && Other->PageId == NewName)
+             {
+                 Other->Modify();
++                // Record the pre-rename id so the sync can carry this node's page
++                // across instead of rebuilding it and losing Lines[1..N].
++                if (Other->PreviousPageId.IsNone())
++                {
++                    Other->PreviousPageId = Other->PageId;
++                }
+                 Other->PageId = FName(*FString::Printf(TEXT("Page_%s"), *FGuid::NewGuid().ToString().Left(8)));
+             }
+         }
+@@ -1510,6 +1546,11 @@ void FConversationAssetEditor::PerformSmartRename(UConversationGraphNode* NodeTo
+ 
+     // 2. Rename Target
+     NodeToRename->Modify();
++    // Same reason as above: the asset page is still filed under the old id.
++    if (NodeToRename->PreviousPageId.IsNone())
++    {
++        NodeToRename->PreviousPageId = NodeToRename->PageId;
++    }
+     NodeToRename->PageId = NewName;
+ 
+     // 3. Update Asset Pointer (if renaming TO or FROM "Start")
+@@ -1717,6 +1758,21 @@ void FConversationAssetEditor::DeleteSelectedNodes()
+         {
+             if (Node->CanUserDeleteNode())
+             {
++                // Remember the page this node stood for. Otherwise the next sync sees an
++                // unclaimed page, assumes it was authored in the Craft tab, and rescues
++                // it -- silently resurrecting the node the user just deleted.
++                if (const UConversationGraphNode* ConvNode = Cast<UConversationGraphNode>(Node))
++                {
++                    if (!ConvNode->PageId.IsNone())
++                    {
++                        DeletedPageIds.Add(ConvNode->PageId);
++                    }
++                    if (!ConvNode->PreviousPageId.IsNone())
++                    {
++                        DeletedPageIds.Add(ConvNode->PreviousPageId);
++                    }
++                }
++
+                 Node->Modify();
+                 Node->DestroyNode();
+             }
+@@ -1782,7 +1838,7 @@ void FConversationAssetEditor::BuildGraphFromConversation()
+         }
+         else
+         {
+-            Node->DialogueText = TEXT("(Empty page)");
++            Node->DialogueText = NarrativeBridge::EmptyPagePlaceholder;
+         }
+ 
+         // Restore Tags
+@@ -1887,37 +1943,164 @@ void FConversationAssetEditor::SyncGraphBackToConversation()
+     bIsSyncing = true;
+     Conversation->Modify();
+ 
+-    // Build a lookup of existing pages so we can merge rather than rebuild.
+-    // This preserves Craft-Tab-only data: Sound, LocalizationKey, extra lines,
+-    // and line-level tags that the graph nodes do not carry.
+-    TMap<FName, FNB_DialoguePage> ExistingPages;
+-    for (FNB_DialoguePage& Page : Conversation->Pages)
+-    {
+-        ExistingPages.Add(Page.PageId, MoveTemp(Page));
+-    }
+-    Conversation->Pages.Empty();
++    // ------------------------------------------------------------------------
++    // Merge model.
++    //
++    // The graph is NOT the sole source of truth for the asset. Pages can also be
++    // created and edited in the Craft tab, which does not create graph nodes, and
++    // the graph node only ever carries a subset of a page (first line, speaker,
++    // page tags, choices, cinematic). So this function merges the graph onto the
++    // existing pages rather than rebuilding from the graph alone.
++    //
++    // Three failure modes this has to survive, all of which silently destroyed
++    // user work in earlier revisions:
++    //
++    //   1. A page authored in the Craft tab has no graph node. It must survive
++    //      the sync instead of being dropped on the floor. (Pages are matched and
++    //      consumed below; anything left unconsumed is re-appended at the end.)
++    //
++    //   2. A node was renamed, so the node's PageId no longer matches its page.
++    //      We fall back to Node->PreviousPageId, which the rename paths and
++    //      PreEditChange() record for exactly this purpose.
++    //
++    //   3. Two nodes share a PageId (reachable via paste, duplicate, or a blanked
++    //      title). Matching is one-shot per page, so the second node no longer
++    //      cannibalises the first node's page; it is disambiguated with a fresh id
++    //      and reported.
++    // ------------------------------------------------------------------------
++
++    TArray<FNB_DialoguePage> SourcePages = MoveTemp(Conversation->Pages);
++    Conversation->Pages.Empty(SourcePages.Num());
++
++    // PageId -> every index carrying that id, in declaration order. A TArray of
++    // indices rather than a single index because SourcePages may itself already
++    // contain duplicates from an asset saved by an older build.
++    TMap<FName, TArray<int32>> PageIndicesById;
++    for (int32 i = 0; i < SourcePages.Num(); ++i)
++    {
++        PageIndicesById.FindOrAdd(SourcePages[i].PageId).Add(i);
++    }
++
++    TBitArray<> Consumed(false, SourcePages.Num());
++
++    // Claims the first unconsumed page carrying Id, or INDEX_NONE.
++    auto ClaimPageById = [&PageIndicesById, &Consumed](const FName& Id) -> int32
++    {
++        if (Id.IsNone()) return INDEX_NONE;
++        if (const TArray<int32>* Indices = PageIndicesById.Find(Id))
++        {
++            for (int32 Index : *Indices)
++            {
++                if (!Consumed[Index])
++                {
++                    Consumed[Index] = true;
++                    return Index;
++                }
++            }
++        }
++        return INDEX_NONE;
++    };
++
++    TSet<FName> SeenNodeIds;
++    TArray<FString> DuplicateReports;
+ 
+     for (UEdGraphNode* RawNode : ConversationGraph->Nodes)
+     {
+         UConversationGraphNode* Node = Cast<UConversationGraphNode>(RawNode);
+         if (!Node) continue;
+ 
+-        FNB_DialoguePage* Existing = ExistingPages.Find(Node->PageId);
++        // ---- Guard 3: never let two nodes resolve to the same PageId. ----
++        if (Node->PageId.IsNone() || SeenNodeIds.Contains(Node->PageId))
++        {
++            const FName Original = Node->PageId;
++            FName Unique;
++            do
++            {
++                Unique = FName(*FString::Printf(TEXT("Page_%s"),
++                    *FGuid::NewGuid().ToString().Left(8)));
++            } while (SeenNodeIds.Contains(Unique) || PageIndicesById.Contains(Unique));
+ 
+-        if (Existing)
++            Node->Modify();
++            Node->PageId = Unique;
++            Node->PreviousPageId = NAME_None; // genuinely a new page, not a rename
++
++            // Deliberately NOT rewriting `goto` tags or StartPageId here.
++            //
++            // This branch only fires for a node with a blank title (nothing can
++            // reference it by name) or for the SECOND node claiming a name the first
++            // node already holds. In the duplicate case the first node keeps the name,
++            // so every existing reference still resolves to it -- which is almost
++            // certainly what the author meant. Repointing them at the freshly
++            // disambiguated node would silently redirect the conversation instead.
++            // The dialog below tells the author to check the references themselves.
++
++            DuplicateReports.Add(FString::Printf(TEXT("  '%s'  ->  '%s'"),
++                Original.IsNone() ? TEXT("(no title)") : *Original.ToString(),
++                *Unique.ToString()));
++        }
++        SeenNodeIds.Add(Node->PageId);
++
++        // ---- Guard 2: match by pre-rename id FIRST, then by current id. ----
++        //
++        // Order matters. If this node was renamed, its data lives on the page filed
++        // under PreviousPageId; the page under the NEW id, if one exists, belongs to
++        // some other node. Renaming onto an occupied name is explicitly supported
++        // (see the collision branch in RequestRenameNode), so checking the current id
++        // first would let a renamed node steal another node's page and leave that node
++        // to be rebuilt from scratch -- losing exactly the lines this guard exists to
++        // protect.
++        int32 SourceIndex = INDEX_NONE;
++        if (!Node->PreviousPageId.IsNone())
++        {
++            SourceIndex = ClaimPageById(Node->PreviousPageId);
++        }
++        if (SourceIndex == INDEX_NONE)
++        {
++            SourceIndex = ClaimPageById(Node->PageId);
++        }
++        Node->PreviousPageId = NAME_None; // consumed
++
++        if (SourceIndex != INDEX_NONE)
+         {
+             // Merge: update only the fields the graph owns, preserve the rest
+-            FNB_DialoguePage& PageData = Conversation->Pages.Add_GetRef(MoveTemp(*Existing));
++            FNB_DialoguePage& PageData =
++                Conversation->Pages.Add_GetRef(MoveTemp(SourcePages[SourceIndex]));
+             PageData.PageId = Node->PageId;
+ 
+             // Position
+             PageData.GraphPosition.X = Node->NodePosX;
+             PageData.GraphPosition.Y = Node->NodePosY;
+ 
+-            // First line speaker & text (graph only knows the first line)
+-            if (PageData.Lines.Num() == 0) PageData.Lines.AddDefaulted();
+-            PageData.Lines[0].Speaker = Node->Speaker;
+-            PageData.Lines[0].Text = FText::FromString(Node->DialogueText);
++            // First line speaker & text (graph only knows the first line).
++            //
++            // A page with no lines is legitimate -- a choice-only hub, for instance --
++            // and the node displays EmptyPagePlaceholder for it. Materialising that
++            // placeholder as a real line would put the literal string "(Empty page)"
++            // in front of the player, so leave genuinely empty pages empty.
++            //
++            // The placeholder check is deliberately independent of whether the page has
++            // lines. A node's cached DialogueText goes stale as soon as the Craft tab
++            // edits the page (BuildGraphFromConversation is latched by bGraphBuilt and
++            // never re-runs), so a node still showing the placeholder can be sitting
++            // over a page that now has real dialogue. Writing back in that case would
++            // replace the author's line with the literal "(Empty page)".
++            const bool bNodeTextIsPlaceholder =
++                Node->DialogueText.Equals(NarrativeBridge::EmptyPagePlaceholder, ESearchCase::CaseSensitive);
++            const bool bNodeHasNothingToSay = bNodeTextIsPlaceholder || Node->DialogueText.IsEmpty();
++
++            if (PageData.Lines.Num() == 0 && bNodeHasNothingToSay && Node->Speaker.IsNone())
++            {
++                // Genuinely empty page, e.g. a choice-only hub. Leave it empty.
++            }
++            else
++            {
++                if (PageData.Lines.Num() == 0) PageData.Lines.AddDefaulted();
++                PageData.Lines[0].Speaker = Node->Speaker;
++                if (!bNodeTextIsPlaceholder)
++                {
++                    PageData.Lines[0].Text = FText::FromString(Node->DialogueText);
++                }
++            }
+             // Sound, LocalizationKey, and line-level Tags on Lines[0] are preserved.
+             // Lines[1..N] are fully preserved.
+ 
+@@ -1951,9 +2134,17 @@ void FConversationAssetEditor::SyncGraphBackToConversation()
+             PageData.GraphPosition.X = Node->NodePosX;
+             PageData.GraphPosition.Y = Node->NodePosY;
+ 
+-            PageData.Lines.AddDefaulted();
+-            PageData.Lines[0].Speaker = Node->Speaker;
+-            PageData.Lines[0].Text = FText::FromString(Node->DialogueText);
++            // Same placeholder guard as the merge branch above.
++            if (!Node->DialogueText.Equals(NarrativeBridge::EmptyPagePlaceholder, ESearchCase::CaseSensitive)
++                || !Node->Speaker.IsNone())
++            {
++                PageData.Lines.AddDefaulted();
++                PageData.Lines[0].Speaker = Node->Speaker;
++                if (!Node->DialogueText.Equals(NarrativeBridge::EmptyPagePlaceholder, ESearchCase::CaseSensitive))
++                {
++                    PageData.Lines[0].Text = FText::FromString(Node->DialogueText);
++                }
++            }
+ 
+             PageData.Sound = Node->Sound;
+ 
+@@ -1981,6 +2172,140 @@ void FConversationAssetEditor::SyncGraphBackToConversation()
+         // populated, which triggered reactive choice re-renders on state changes.
+     }
+ 
++    // ------------------------------------------------------------------------
++    // Guard 1: rescue pages that no graph node claimed.
++    //
++    // These are almost always pages authored in the Craft tab, which does not
++    // create graph nodes. Before this block they were dropped -- meaning Ctrl+S
++    // deleted them -- so anything unconsumed is appended back here, and a node is
++    // created for it so the graph and the asset agree from now on.
++    // ------------------------------------------------------------------------
++    int32 RescuedCount = 0;
++    int32 DroppedCount = 0;
++
++    // Rescued nodes are laid out to the right of everything already placed, rather than
++    // all landing on top of each other at the origin (Craft-tab pages have no position).
++    float NextRescueX = 0.f;
++    float NextRescueY = 0.f;
++    for (const FNB_DialoguePage& Placed : Conversation->Pages)
++    {
++        NextRescueX = FMath::Max(NextRescueX, static_cast<float>(Placed.GraphPosition.X));
++    }
++    NextRescueX += 400.f;
++
++    for (int32 i = 0; i < SourcePages.Num(); ++i)
++    {
++        if (Consumed[i]) continue;
++
++        // An unclaimed page whose node the user just deleted is not an orphan to rescue
++        // -- it is a deletion to honour. Without this the next save would undo the
++        // delete and put the node back.
++        if (DeletedPageIds.Contains(SourcePages[i].PageId))
++        {
++            ++DroppedCount;
++            continue;
++        }
++
++        FNB_DialoguePage& Rescued = Conversation->Pages.Add_GetRef(MoveTemp(SourcePages[i]));
++
++        // Guarantee a usable, unique id before it goes back into the asset.
++        if (Rescued.PageId.IsNone() || SeenNodeIds.Contains(Rescued.PageId))
++        {
++            FName Unique;
++            do
++            {
++                Unique = FName(*FString::Printf(TEXT("Page_%s"),
++                    *FGuid::NewGuid().ToString().Left(8)));
++            } while (SeenNodeIds.Contains(Unique));
++            Rescued.PageId = Unique;
++        }
++        SeenNodeIds.Add(Rescued.PageId);
++        ++RescuedCount;
++
++        // Give it a node so it is visible and editable in the graph, and so the
++        // next sync round-trips it through the normal merge path.
++        if (ConversationGraph)
++        {
++            ConversationGraph->Modify();
++            UConversationGraphNode* NewNode = NewObject<UConversationGraphNode>(ConversationGraph);
++            NewNode->CreateNewGuid();
++            NewNode->PageId = Rescued.PageId;
++
++            // (0,0) means "never been placed" -- auto-lay-out instead of stacking every
++            // rescued node on top of whatever already sits at the origin.
++            if (Rescued.GraphPosition.IsNearlyZero())
++            {
++                Rescued.GraphPosition.X = NextRescueX;
++                Rescued.GraphPosition.Y = NextRescueY;
++                NextRescueY += 250.f;
++            }
++            NewNode->NodePosX = Rescued.GraphPosition.X;
++            NewNode->NodePosY = Rescued.GraphPosition.Y;
++
++            if (Rescued.Lines.Num() > 0)
++            {
++                NewNode->Speaker = Rescued.Lines[0].Speaker;
++                NewNode->DialogueText = Rescued.Lines[0].Text.ToString();
++            }
++            else
++            {
++                NewNode->DialogueText = NarrativeBridge::EmptyPagePlaceholder;
++            }
++
++            for (const auto& Pair : Rescued.Tags)
++            {
++                NewNode->Tags.Add(Pair.Key, Pair.Value);
++            }
++            NewNode->Choices           = Rescued.Choices;
++            NewNode->Sound             = Rescued.Sound;
++            NewNode->CameraTag         = Rescued.Cinematic.CameraTag;
++            NewNode->CameraBlendTime   = Rescued.Cinematic.BlendTime;
++            NewNode->CameraShake       = Rescued.Cinematic.CameraShake;
++            NewNode->CameraShakeScale  = Rescued.Cinematic.CameraShakeScale;
++            NewNode->ShowActorTags     = Rescued.Cinematic.ShowActorTags;
++            NewNode->HideActorTags     = Rescued.Cinematic.HideActorTags;
++
++            NewNode->AllocateDefaultPins();
++            ConversationGraph->AddNode(NewNode, /*bFromUI=*/false, /*bSelectNewNode=*/false);
++        }
++    }
++
++    // Deletions have now been honoured for this round; start the next one clean.
++    DeletedPageIds.Empty();
++
++    if (RescuedCount > 0)
++    {
++        UE_LOG(LogTemp, Log,
++            TEXT("[NarrativeBridge] Sync: adopted %d page(s) that had no graph node "
++                 "(usually authored in the Craft tab). Nodes created for them."),
++            RescuedCount);
++    }
++
++    if (DroppedCount > 0)
++    {
++        UE_LOG(LogTemp, Log,
++            TEXT("[NarrativeBridge] Sync: removed %d page(s) whose node was deleted."),
++            DroppedCount);
++    }
++
++    if (DuplicateReports.Num() > 0)
++    {
++        const FString Body = FString::Printf(
++            TEXT("%d node(s) shared a page name with another node, or had no name.\n\n")
++            TEXT("Duplicate page names cause pages to overwrite each other, so these were ")
++            TEXT("given unique names:\n\n%s\n\n")
++            TEXT("Rename them to something meaningful, and check that any 'goto' tags ")
++            TEXT("pointing at the old name still go where you intended."),
++            DuplicateReports.Num(),
++            *FString::Join(DuplicateReports, TEXT("\n")));
++
++        UE_LOG(LogTemp, Warning, TEXT("[NarrativeBridge] %s"), *Body);
++        FMessageDialog::Open(EAppMsgType::Ok, FText::FromString(Body),
++            // ASCII only: this file has no UTF-8 BOM, so MSVC would decode a non-ASCII
++            // literal with the system codepage and render mojibake in the dialog title.
++            FText::FromString(TEXT("Narrative Bridge - Duplicate Page Names")));
++    }
++
+     bIsSyncing = false;
+ }
+ 
+diff --git a/Source/NarrativeDialogueEditor/Private/ConversationGraph.cpp b/Source/NarrativeDialogueEditor/Private/ConversationGraph.cpp
+index f4efec6..b7ac49e 100644
+--- a/Source/NarrativeDialogueEditor/Private/ConversationGraph.cpp
++++ b/Source/NarrativeDialogueEditor/Private/ConversationGraph.cpp
+@@ -1,7 +1,8 @@
+-// Copyright Jacob Siler. All rights reserved.
+-
++// Copyright Jacob Siler. All rights reserved.
++
+ #include "ConversationGraph.h"
+ #include "ConversationGraphSchema.h"
++#include "DialogueRunnerComponent.h" // UConversationAsset
+ 
+ UConversationGraph::UConversationGraph()
+ {
+@@ -9,5 +10,13 @@ UConversationGraph::UConversationGraph()
+         Schema = UConversationGraphSchema::StaticClass();
+ }
+ 
++void UConversationGraph::MarkOwningConversationDirty() const
++{
++        if (UConversationAsset* Asset = OwningConversation.Get())
++        {
++                Asset->MarkPackageDirty();
++        }
++}
++
+ 
+ 
+diff --git a/Source/NarrativeDialogueEditor/Private/ConversationGraphNode.cpp b/Source/NarrativeDialogueEditor/Private/ConversationGraphNode.cpp
+index 8075566..424e284 100644
+--- a/Source/NarrativeDialogueEditor/Private/ConversationGraphNode.cpp
++++ b/Source/NarrativeDialogueEditor/Private/ConversationGraphNode.cpp
+@@ -1,7 +1,8 @@
+-// Copyright Jacob Siler. All rights reserved.
+-
++// Copyright Jacob Siler. All rights reserved.
++
+ #include "ConversationGraphNode.h"
+ 
++#include "ConversationGraph.h"
+ #include "ConversationGraphSchema.h"
+ #include "DialogueRunnerComponent.h"
+ #include "EdGraph/EdGraphPin.h"
+@@ -50,12 +51,49 @@ FLinearColor UConversationGraphNode::GetNodeTitleColor() const
+ 	return FLinearColor(0.1f, 0.1f, 0.1f);
+ }
+ 
++bool UConversationGraphNode::Modify(bool bAlwaysMarkDirty)
++{
++	const bool bResult = Super::Modify(bAlwaysMarkDirty);
++
++	// The graph is transient, so Super::Modify() dirtied nothing the user can save.
++	// Push the dirty flag through to the asset the graph is actually editing.
++	if (bAlwaysMarkDirty)
++	{
++		if (const UConversationGraph* OwningGraph = Cast<UConversationGraph>(GetGraph()))
++		{
++			OwningGraph->MarkOwningConversationDirty();
++		}
++	}
++
++	return bResult;
++}
++
++void UConversationGraphNode::PreEditChange(FProperty* PropertyAboutToChange)
++{
++	// Record the outgoing PageId so SyncGraphBackToConversation() can still locate this
++	// node's asset page after the rename lands. Without this, editing PageId in the
++	// Details panel rebuilds the page from scratch and drops Lines[1..N].
++	// Guarded on IsNone() so that renaming A -> B -> C with no sync in between still
++	// remembers A, which is the id the asset page is actually filed under. Overwriting
++	// with B would make both merge lookups miss and the page would be rebuilt.
++	if (PropertyAboutToChange &&
++		PropertyAboutToChange->GetFName() == GET_MEMBER_NAME_CHECKED(UConversationGraphNode, PageId) &&
++		PreviousPageId.IsNone())
++	{
++		PreviousPageId = PageId;
++	}
++
++	Super::PreEditChange(PropertyAboutToChange);
++}
++
+ void UConversationGraphNode::PostEditImport()
+ {
+ 	Super::PostEditImport();
+ 	// Generate new ID on Paste
+ 	CreateNewGuid();
+ 	PageId = FName(*FString::Printf(TEXT("Page_%s"), *FGuid::NewGuid().ToString().Left(8)));
++	// A pasted node is a brand-new page, not a rename of an existing one.
++	PreviousPageId = NAME_None;
+ }
+ 
+ void UConversationGraphNode::PostDuplicate(bool bDuplicateForPIE)
+@@ -66,5 +104,7 @@ void UConversationGraphNode::PostDuplicate(bool bDuplicateForPIE)
+ 	{
+ 		CreateNewGuid();
+ 		PageId = FName(*FString::Printf(TEXT("Page_%s"), *FGuid::NewGuid().ToString().Left(8)));
++		// A duplicated node is a brand-new page, not a rename of an existing one.
++		PreviousPageId = NAME_None;
+ 	}
+ }
+\ No newline at end of file
+diff --git a/Source/NarrativeDialogueEditor/Private/NarrativeDialogueEditor.cpp b/Source/NarrativeDialogueEditor/Private/NarrativeDialogueEditor.cpp
+index 0f57983..09cc7be 100644
+--- a/Source/NarrativeDialogueEditor/Private/NarrativeDialogueEditor.cpp
++++ b/Source/NarrativeDialogueEditor/Private/NarrativeDialogueEditor.cpp
+@@ -9,6 +9,9 @@
+ #include "UObject/Class.h"
+ #include "UObject/WeakObjectPtr.h"
+ 
++// Plugin settings (credential migration on startup)
++#include "NarrativeBridgeSettings.h"
++
+ // Editor customization
+ #include "PropertyEditorModule.h"
+ #include "IDetailCustomization.h"
+@@ -131,6 +134,13 @@ public:
+ 	
+ virtual void StartupModule() override
+ 	{
++		// 0. One-time credential migration.
++		// Earlier versions stored API keys as `config` on a config=Game class, which put
++		// them in Config/DefaultGame.ini -- committed to source control and cooked into
++		// packaged builds. Move any such keys into per-user editor settings and wipe the
++		// originals before anything else runs.
++		UNarrativeBridgeUserSettings::MigrateLegacyKeys();
++
+ 		// 1. Create the Style Set
+ 		StyleSet = MakeShareable(new FSlateStyleSet("NarrativeBridgeStyle"));
+ 
+diff --git a/Source/NarrativeDialogueEditor/Private/NarrativeGameContextEditor.cpp b/Source/NarrativeDialogueEditor/Private/NarrativeGameContextEditor.cpp
+index 3a0fd08..fe97fad 100644
+--- a/Source/NarrativeDialogueEditor/Private/NarrativeGameContextEditor.cpp
++++ b/Source/NarrativeDialogueEditor/Private/NarrativeGameContextEditor.cpp
+@@ -933,11 +933,16 @@ void FNarrativeGameContextEditor::SendAIRequest(
+     // Response parser lambda - varies by provider
+     TFunction<FString(const FString&)> ParseResponse;
+ 
+-    if (Settings->AIProvider == ENB_AIProvider::Gemini && !Settings->AIDirectKey.IsEmpty())
++    // The user's own provider key is per-user editor state, not project config, so it
++    // comes from UNarrativeBridgeUserSettings rather than UNarrativeBridgeSettings.
++    const UNarrativeBridgeUserSettings* UserSettings = UNarrativeBridgeUserSettings::Get();
++    const FString DirectKey = UserSettings ? UserSettings->AIDirectKey : FString();
++
++    if (Settings->AIProvider == ENB_AIProvider::Gemini && !DirectKey.IsEmpty())
+     {
+         // ---- BYOK: Google Gemini direct ----
+         URL = FString::Printf(TEXT("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s"),
+-            *Settings->GeminiModel, *Settings->AIDirectKey);
++            *Settings->GeminiModel, *DirectKey);
+ 
+         TSharedPtr<FJsonObject> Root = MakeShared<FJsonObject>();
+ 
+@@ -994,11 +999,11 @@ void FNarrativeGameContextEditor::SendAIRequest(
+             return Text;
+         };
+     }
+-    else if (Settings->AIProvider == ENB_AIProvider::OpenAI && !Settings->AIDirectKey.IsEmpty())
++    else if (Settings->AIProvider == ENB_AIProvider::OpenAI && !DirectKey.IsEmpty())
+     {
+         // ---- BYOK: OpenAI direct ----
+         URL = TEXT("https://api.openai.com/v1/chat/completions");
+-        Headers.Add(TEXT("Authorization"), FString::Printf(TEXT("Bearer %s"), *Settings->AIDirectKey));
++        Headers.Add(TEXT("Authorization"), FString::Printf(TEXT("Bearer %s"), *DirectKey));
+ 
+         TSharedPtr<FJsonObject> Root = MakeShared<FJsonObject>();
+         Root->SetStringField(TEXT("model"), Settings->OpenAIModel);
+@@ -1053,8 +1058,8 @@ void FNarrativeGameContextEditor::SendAIRequest(
+ 
+         URL = Settings->AIWorkerURL;
+ 
+-        FString Key = Settings->AIWorkerKey;
+-        if (Key.IsEmpty()) Key = TEXT("NB_SHARED_KEY_REDACTED");
++        // Keys live in per-user editor settings, not DefaultGame.ini.
++        const FString Key = UNarrativeBridgeUserSettings::GetEffectiveWorkerKey();
+         Headers.Add(TEXT("X-NarrativeBridge-Key"), Key);
+ 
+         TSharedPtr<FJsonObject> Root = MakeShared<FJsonObject>();
+diff --git a/Source/NarrativeDialogueEditor/Private/NarrativeLocalizationManager.cpp b/Source/NarrativeDialogueEditor/Private/NarrativeLocalizationManager.cpp
+index 91b0ee3..9d17456 100644
+--- a/Source/NarrativeDialogueEditor/Private/NarrativeLocalizationManager.cpp
++++ b/Source/NarrativeDialogueEditor/Private/NarrativeLocalizationManager.cpp
+@@ -347,9 +347,8 @@ void FNarrativeLocalizationManager::SendTranslationBatch(
+ 	if (URL.IsEmpty())
+ 		URL = TEXT("https://twilight-dew-e570.jacobdsiler.workers.dev/gemini");
+ 
+-	FString Key = Settings->AIWorkerKey;
+-	if (Key.IsEmpty())
+-		Key = TEXT("NB_SHARED_KEY_REDACTED");
++	// Keys live in per-user editor settings, not DefaultGame.ini.
++	FString Key = UNarrativeBridgeUserSettings::GetEffectiveWorkerKey();
+ 
+ 	TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Req = FHttpModule::Get().CreateRequest();
+ 	Req->SetURL(URL);
+diff --git a/Source/NarrativeDialogueEditor/Private/SBarkAIWidget.cpp b/Source/NarrativeDialogueEditor/Private/SBarkAIWidget.cpp
+index d368a12..5d27017 100644
+--- a/Source/NarrativeDialogueEditor/Private/SBarkAIWidget.cpp
++++ b/Source/NarrativeDialogueEditor/Private/SBarkAIWidget.cpp
+@@ -582,8 +582,8 @@ void SBarkAIWidget::SendRequest(const FString& Prompt, const FString& SystemInst
+ {
+ 	const UNarrativeBridgeSettings* Settings = UNarrativeBridgeSettings::Get();
+ 	const FString Url = Settings->AIWorkerURL;
+-	FString Key = Settings->AIWorkerKey;
+-	if (Key.IsEmpty()) Key = TEXT("NB_SHARED_KEY_REDACTED");
++	// Keys live in per-user editor settings, not DefaultGame.ini.
++	FString Key = UNarrativeBridgeUserSettings::GetEffectiveWorkerKey();
+ 
+ 	TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
+ 	Root->SetStringField(TEXT("prompt"), Prompt);
+diff --git a/Source/NarrativeDialogueEditor/Private/SConversationAIWidget.cpp b/Source/NarrativeDialogueEditor/Private/SConversationAIWidget.cpp
+index f42707f..9c4fa30 100644
+--- a/Source/NarrativeDialogueEditor/Private/SConversationAIWidget.cpp
++++ b/Source/NarrativeDialogueEditor/Private/SConversationAIWidget.cpp
+@@ -114,13 +114,11 @@ const TCHAR* SConversationAIWidget::GetWorkerUrl()
+ 	return *CachedUrl;
+ }
+ 
+-const FString& SConversationAIWidget::GetPluginKey()
++FString SConversationAIWidget::GetPluginKey()
+ {
+-	const UNarrativeBridgeSettings* Settings = UNarrativeBridgeSettings::Get();
+-	static const FString DefaultKey = TEXT("NB_SHARED_KEY_REDACTED");
+-	if (Settings->AIWorkerKey.IsEmpty())
+-		return DefaultKey;
+-	return Settings->AIWorkerKey;
++	// Keys live in per-user editor settings, not DefaultGame.ini -- see
++	// UNarrativeBridgeUserSettings.
++	return UNarrativeBridgeUserSettings::GetEffectiveWorkerKey();
+ }
+ 
+ // ============================================================================
+diff --git a/Source/NarrativeDialogueEditor/Private/SQuestAIWidget.cpp b/Source/NarrativeDialogueEditor/Private/SQuestAIWidget.cpp
+index 44453ae..86a50f5 100644
+--- a/Source/NarrativeDialogueEditor/Private/SQuestAIWidget.cpp
++++ b/Source/NarrativeDialogueEditor/Private/SQuestAIWidget.cpp
+@@ -406,8 +406,8 @@ FReply SQuestAIWidget::OnGenerate()
+ void SQuestAIWidget::SendRequest(const FString& Prompt, const FString& SystemInstruction)
+ {
+ 	const UNarrativeBridgeSettings* Settings = UNarrativeBridgeSettings::Get();
+-	FString Key = Settings->AIWorkerKey;
+-	if (Key.IsEmpty()) Key = TEXT("NB_SHARED_KEY_REDACTED");
++	// Keys live in per-user editor settings, not DefaultGame.ini.
++	FString Key = UNarrativeBridgeUserSettings::GetEffectiveWorkerKey();
+ 
+ 	TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
+ 	Root->SetStringField(TEXT("prompt"), Prompt);
+diff --git a/Source/NarrativeDialogueEditor/Public/ConversationAssetEditor.h b/Source/NarrativeDialogueEditor/Public/ConversationAssetEditor.h
+index d1af20e..563ff6e 100644
+--- a/Source/NarrativeDialogueEditor/Public/ConversationAssetEditor.h
++++ b/Source/NarrativeDialogueEditor/Public/ConversationAssetEditor.h
+@@ -201,6 +201,16 @@ private:
+     // Recursion guard to prevent infinite loops during sync operations
+     bool bIsSyncing = false;
+ 
++    /**
++     * Pages whose graph node the user explicitly deleted since the last sync.
++     *
++     * SyncGraphBackToConversation() rescues any page that no node claimed, because that
++     * is normally a Craft-tab page the graph never knew about. A deleted node produces an
++     * identical signature, so without this set a delete would be undone by the next save
++     * and the node would reappear. Recorded on delete, honoured and cleared by the sync.
++     */
++    TSet<FName> DeletedPageIds;
++
+     // Add this flag to prevent the graph from rebuilding constantly
+     bool bGraphBuilt = false; 
+ 
+diff --git a/Source/NarrativeDialogueEditor/Public/ConversationGraph.h b/Source/NarrativeDialogueEditor/Public/ConversationGraph.h
+index 0fbd6de..0d87cf4 100644
+--- a/Source/NarrativeDialogueEditor/Public/ConversationGraph.h
++++ b/Source/NarrativeDialogueEditor/Public/ConversationGraph.h
+@@ -1,5 +1,5 @@
+-// Copyright Jacob Siler. All rights reserved.
+-
++// Copyright Jacob Siler. All rights reserved.
++
+ #pragma once
+ 
+ #include "CoreMinimal.h"
+@@ -7,6 +7,7 @@
+ #include "ConversationGraph.generated.h"
+ 
+ class UConversationGraphNode;
++class UConversationAsset;
+ 
+ // 1. Declare the Delegate Signature
+ // Note: Ensure this is BEFORE the UCLASS
+@@ -22,4 +23,21 @@ public:
+ 
+         // 2. Add the Delegate Variable
+         FOnRenameNodeRequest OnRenameNodeRequest;
++
++        /**
++         * The asset this graph is editing.
++         *
++         * The graph deliberately lives in the transient package, so neither it nor its
++         * nodes can reach the conversation through their Outer chain. Without this back
++         * pointer, Modify() on a node dirties the transient package and the asset stays
++         * clean -- which meant graph edits produced no "unsaved changes" prompt and were
++         * silently discarded when the editor closed.
++         *
++         * Weak so the transient graph can never keep a deleted asset alive.
++         */
++        UPROPERTY(Transient)
++        TWeakObjectPtr<UConversationAsset> OwningConversation;
++
++        /** Marks OwningConversation dirty, if it is still valid. Safe to call at any time. */
++        void MarkOwningConversationDirty() const;
+ };
+\ No newline at end of file
+diff --git a/Source/NarrativeDialogueEditor/Public/ConversationGraphNode.h b/Source/NarrativeDialogueEditor/Public/ConversationGraphNode.h
+index 18de19c..af4c779 100644
+--- a/Source/NarrativeDialogueEditor/Public/ConversationGraphNode.h
++++ b/Source/NarrativeDialogueEditor/Public/ConversationGraphNode.h
+@@ -28,6 +28,22 @@ public:
+         UPROPERTY(EditAnywhere, Category = "Conversation")
+         FName PageId;
+ 
++        /**
++         * The PageId this node had immediately before the most recent rename.
++         *
++         * SyncGraphBackToConversation() merges graph nodes onto existing asset pages by
++         * PageId. When a node is renamed, the asset page still carries the OLD id, so a
++         * lookup by the new id misses and the page would be rebuilt from scratch --
++         * silently discarding Lines[1..N], per-line Sound/LocalizationKey, and line-level
++         * tags. Recording the previous id lets the merge find its page and rename it in
++         * place instead.
++         *
++         * Transient and cleared by the sync once consumed. Set by RequestRenameNode() and
++         * by PreEditChange() so Details-panel edits are covered too.
++         */
++        UPROPERTY(Transient)
++        FName PreviousPageId;
++
+         /** Editable  Speaker name shown in preview/editor */
+         UPROPERTY(EditAnywhere, Category="Conversation")
+         FName Speaker;
+@@ -102,10 +118,19 @@ public:
+                 Modify();
+         }
+ 
+-        // virtual void PostEditChangeProperty(FPropertyChangedEvent& PropertyChangedEvent) override
+-        // {
+-        //         Super::PostEditChangeProperty(PropertyChangedEvent);
+-        // }
++        /** Captures the outgoing PageId before a Details-panel edit overwrites it. */
++        virtual void PreEditChange(FProperty* PropertyAboutToChange) override;
++
++        /**
++         * Also dirties the conversation asset this node's graph belongs to.
++         *
++         * The graph lives in the transient package, so the inherited Modify() only ever
++         * dirtied that -- leaving the asset clean no matter how much dialogue was typed
++         * into the graph. Routing through the graph's OwningConversation back pointer
++         * means every existing Node->Modify() call site now marks the asset unsaved,
++         * with no changes needed at those call sites.
++         */
++        virtual bool Modify(bool bAlwaysMarkDirty = true) override;
+ 
+         virtual void PostEditImport() override;
+         virtual void PostDuplicate(bool bDuplicateForPIE) override;
+diff --git a/Source/NarrativeDialogueEditor/Public/SConversationAIWidget.h b/Source/NarrativeDialogueEditor/Public/SConversationAIWidget.h
+index 254dceb..78d0ba9 100644
+--- a/Source/NarrativeDialogueEditor/Public/SConversationAIWidget.h
++++ b/Source/NarrativeDialogueEditor/Public/SConversationAIWidget.h
+@@ -99,7 +99,11 @@ private:
+ 
+ 	// Worker endpoint — reads from Project Settings → Plugins → Narrative Bridge
+ 	static const TCHAR* GetWorkerUrl();
+-	static const FString& GetPluginKey();
++	/**
++	 * Returns by value, not by reference: the key is resolved per call from per-user
++	 * editor settings, so there is no long-lived string to hand a reference to.
++	 */
++	static FString GetPluginKey();
+ 
+ 	// System prompt
+ 	static FString GetSystemPrompt();

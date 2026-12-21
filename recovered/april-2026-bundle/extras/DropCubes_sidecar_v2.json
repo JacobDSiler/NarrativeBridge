@@ -1,0 +1,35 @@
+{
+	"startPageId": "Start",
+	"pages": [
+		{
+			"pageId": "Start",
+			"lines": [
+				{
+					"speaker": "Device",
+					"text": "Cube released.",
+					"tags": {}
+				}
+			],
+			"choices": [
+				{
+					"text": "Let the Cubes Fall!",
+					"tags": {
+						"Physics": "true"
+					}
+				},
+				{
+					"text": "Let the cubes keep floating.",
+					"tags": {
+						"Physics": "false"
+					}
+				}
+			],
+			"tags": {},
+			"graphPosition": {
+				"x": 0,
+				"y": 0
+			}
+		}
+	],
+	"nativeClass": "/Script/CoreUObject.Class'/Script/NarrativeCore.ConversationMock'"
+}

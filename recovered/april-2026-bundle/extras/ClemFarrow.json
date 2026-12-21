@@ -1,0 +1,128 @@
+{
+	"startPageId": "GreetingNewCadet",
+	"pages": [
+		{
+			"pageId": "GreetingNewCadet",
+			"lines": [
+				{
+					"speaker": "Clem Farrow",
+					"text": "Hey there, you're one of the new Swallows Cadets, right? I'm Clem Farrow.",
+					"tags": {}
+				}
+			],
+			"choices": [
+				{
+					"text": "That's right. Earskin Weatherall.",
+					"tags": { "goto": "ClemFirstImpression" }
+				},
+				{
+					"text": "Just Earskin. You're Farrow?",
+					"tags": { "goto": "ClemFirstImpression" }
+				}
+			],
+			"tags": {},
+			"graphPosition": { "x": 16, "y": 112 }
+		},
+		{
+			"pageId": "ClemFirstImpression",
+			"lines": [
+				{
+					"speaker": "Clem Farrow",
+					"text": "Earskin, got it. These cavorite fliers are quite something. A bit of a jump from steam toys, eh?",
+					"tags": {}
+				}
+			],
+			"choices": [
+				{
+					"text": "They're a challenge, but I'll master them.",
+					"tags": { "goto": "ClemMachoResponse" }
+				},
+				{
+					"text": "Definitely. Makes you wonder about boiler pressure sometimes.",
+					"tags": { "goto": "ClemNervousResponse" }
+				}
+			],
+			"tags": { "set": "KnowsEarskin=true" },
+			"graphPosition": { "x": 16, "y": -288 }
+		},
+		{
+			"pageId": "ClemMachoResponse",
+			"lines": [
+				{
+					"speaker": "Clem Farrow",
+					"text": "That's the spirit! No point in joining the Swallows if you're going to fret over a few cavorite lift coils.",
+					"tags": {}
+				}
+			],
+			"choices": [],
+			"tags": {},
+			"graphPosition": { "x": 416, "y": -288 }
+		},
+		{
+			"pageId": "ClemNervousResponse",
+			"lines": [
+				{
+					"speaker": "Clem Farrow",
+					"text": "Aye, it does. But we're Cadets, we'll figure out those Henson ACs. Just don't tell Brint I said that.",
+					"tags": {}
+				}
+			],
+			"choices": [],
+			"tags": {},
+			"graphPosition": { "x": 816, "y": -288 }
+		},
+		{
+			"pageId": "GreetingKnownCadet",
+			"lines": [
+				{
+					"speaker": "Clem Farrow",
+					"text": "Earskin! How's the training treating you today? Still keeping those Henson ACs in the air?",
+					"tags": {}
+				}
+			],
+			"choices": [
+				{
+					"text": "Always. Just finished a strength drill.",
+					"tags": { "goto": "ClemKnownFollowUp" }
+				},
+				{
+					"text": "Trying my best. These flight caps get heavy sometimes.",
+					"tags": { "goto": "ClemKnownFollowUp" }
+				},
+				{
+					"text": "Busy writing a letter to Ma, like you?",
+					"tags": { "goto": "ClemLetterTease" }
+				}
+			],
+			"tags": { "require": "KnowsEarskin==true" },
+			"graphPosition": { "x": 16, "y": -88 }
+		},
+		{
+			"pageId": "ClemKnownFollowUp",
+			"lines": [
+				{
+					"speaker": "Clem Farrow",
+					"text": "That's the spirit. Heard Brint almost took out a hover tower earlier. Good thing it was just a dummy round launcher.",
+					"tags": {}
+				}
+			],
+			"choices": [],
+			"tags": {},
+			"graphPosition": { "x": 416, "y": -88 }
+		},
+		{
+			"pageId": "ClemLetterTease",
+			"lines": [
+				{
+					"speaker": "Clem Farrow",
+					"text": "Oh, you saw that, did you? Just a quick update. Ma worries, you know, about all this cavorite business.",
+					"tags": {}
+				}
+			],
+			"choices": [],
+			"tags": {},
+			"graphPosition": { "x": 816, "y": -88 }
+		}
+	],
+	"nativeClass": "None"
+}

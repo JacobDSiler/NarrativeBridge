@@ -1,0 +1,930 @@
+### class NarrativeInspectBlend(EnumBase):  [NarrativeCore/NarrativeInspectCamera.h]
+  // Easing used when the view blends between the player camera and the inspect camera.
+  LINEAR: NarrativeInspectBlend #: 0
+  CUBIC: NarrativeInspectBlend #: 1
+  EASE_IN: NarrativeInspectBlend #: 2
+  EASE_OUT: NarrativeInspectBlend #: 3
+  EASE_IN_OUT: NarrativeInspectBlend #: 4
+
+### class DialogueBoxPosition(EnumBase):  [NarrativeCore/DialogueStyle.h]
+  // EDialogue Box Position
+  TOP: DialogueBoxPosition #: 0
+  MIDDLE: DialogueBoxPosition #: 1
+  BOTTOM: DialogueBoxPosition #: 2
+
+### class DialogueBoxHorizontal(EnumBase):  [NarrativeCore/DialogueStyle.h]
+  // EDialogue Box Horizontal
+  FILL: DialogueBoxHorizontal #: 0
+  LEFT: DialogueBoxHorizontal #: 1
+  CENTER: DialogueBoxHorizontal #: 2
+  RIGHT: DialogueBoxHorizontal #: 3
+
+### class DialoguePortraitPlacement(EnumBase):  [NarrativeCore/DialogueStyle.h]
+  // Where the speaker portrait sits relative to the dialogue text.
+  HIDDEN: DialoguePortraitPlacement #: 0: No portrait, even if the speaker has one.
+  LEFT: DialoguePortraitPlacement #: 1: Portrait to the left of the text block. The usual JRPG / visual-novel layout.
+  RIGHT: DialoguePortraitPlacement #: 2: Portrait to the right of the text block.
+
+### class NB_WorldTone(EnumBase):  [NarrativeCore/NarrativeGameContext.h]
+  // Supporting structs
+  NEUTRAL: NB_WorldTone #: 0
+  DARK_GRITTY: NB_WorldTone #: 1
+  HOPEFUL: NB_WorldTone #: 2
+  COMEDIC: NB_WorldTone #: 3
+  MYSTERY: NB_WorldTone #: 4
+  HORROR: NB_WorldTone #: 5
+  POLITICAL: NB_WorldTone #: 6
+  ROMANTIC: NB_WorldTone #: 7
+
+### class QuestStageState(EnumBase):  [NarrativeCore/NarrativeQuestSubsystem.h]
+  // Basic quest lifecycle states
+  NONE: QuestStageState #: 0
+  STARTED: QuestStageState #: 1
+  COMPLETED: QuestStageState #: 2
+  FAILED: QuestStageState #: 3
+  ABANDONED: QuestStageState #: 4
+
+### class NB_VarType(EnumBase):  [NarrativeCore/NarrativeVariableRegistry.h]
+  // Variable type enum
+  BOOL: NB_VarType #: 0
+  INT: NB_VarType #: 1
+  FLOAT: NB_VarType #: 2
+  STRING: NB_VarType #: 3
+
+### class NB_TTSProvider(EnumBase):  [NarrativeCore/NarrativeVariableRegistry.h]
+  // TTS Provider
+  NONE: NB_TTSProvider #: 0
+  GOOGLE_TTS: NB_TTSProvider #: 1
+  OPEN_AITTS: NB_TTSProvider #: 2
+  ELEVEN_LABS: NB_TTSProvider #: 3
+
+### class NB_QuestState(EnumBase):  [NarrativeCore/QuestAsset.h]
+  // ENB Quest State
+  NOT_STARTED: NB_QuestState #: 0
+  STARTED: NB_QuestState #: 1
+  COMPLETED: NB_QuestState #: 2
+  FAILED: NB_QuestState #: 3
+
+### class NB_OnLine(MulticastDelegateBase):  [NarrativeCore/DialogueRunnerComponent.h]
+  // Blueprint-dynamic delegates (bindable from BP Event Graphs)
+  // 
+  // Args:
+  //     line (NB_DialogueLine):
+
+### class NB_OnChoices(MulticastDelegateBase):  [NarrativeCore/DialogueRunnerComponent.h]
+  // NB on Choices  Delegate Signature
+  // 
+  // Args:
+  //     choices (Array[NB_DialogueChoice]):
+
+### class NB_OnTag(MulticastDelegateBase):  [NarrativeCore/DialogueRunnerComponent.h]
+  // NB on Tag  Delegate Signature
+  // 
+  // Args:
+  //     key (Name): 
+  //     value (str):
+
+### class NB_OnCinematic(MulticastDelegateBase):  [NarrativeCore/DialogueRunnerComponent.h]
+  // NB on Cinematic  Delegate Signature
+  // 
+  // Args:
+  //     directive (NB_CinematicDirective):
+
+### class NB_OnConversationStarted(MulticastDelegateBase):  [NarrativeCore/DialogueRunnerComponent.h]
+  // Delegates
+  // 
+  // Args:
+  //     runner (DialogueRunnerComponent):
+
+### class NB_OnConversationFinished(MulticastDelegateBase):  [NarrativeCore/DialogueRunnerComponent.h]
+  // NB on Conversation Finished  Delegate Signature
+  // 
+  // Args:
+  //     runner (DialogueRunnerComponent):
+
+### class OnNarrativeInspectEntered(MulticastDelegateBase):  [NarrativeCore/NarrativeInspectCamera.h]
+  // On Narrative Inspect Entered  Delegate Signature
+  // 
+  // Args:
+  //     pawn (Pawn):
+
+### class OnNarrativeInspectExited(MulticastDelegateBase):  [NarrativeCore/NarrativeInspectCamera.h]
+  // On Narrative Inspect Exited  Delegate Signature
+  // 
+  // Args:
+  //     pawn (Pawn):
+
+### class DialogueTagTriggeredSignature(MulticastDelegateBase):  [NarrativeCore/NarrativeTagEventListenerComponent.h]
+  // Dialogue Tag Triggered Signature  Delegate Signature
+  // 
+  // Args:
+  //     tag_key (Name): 
+  //     tag_value (str):
+
+### class NarrativeActionsDone(DelegateBase):  [NarrativeCore/NarrativeActions.h]
+  // Narrative Actions Done  Delegate Signature
+
+### class OnBarkPlayed(MulticastDelegateBase):  [NarrativeCore/BarkComponent.h]
+  // On Bark Played  Delegate Signature
+  // 
+  // Args:
+  //     info (NB_BarkPlayedInfo):
+
+### class OnNarrativeChanged(MulticastDelegateBase):  [NarrativeCore/NarrativeStateSubsystem.h]
+  // On Narrative Changed  Delegate Signature
+  // 
+  // Args:
+  //     key_or_tag (Name):
+
+### class OnNarrativeEvent(MulticastDelegateBase):  [NarrativeCore/NarrativeEventSubsystem.h]
+  // On Narrative Event  Delegate Signature
+  // 
+  // Args:
+  //     name (Name): 
+  //     payload (NB_EventPayload):
+
+### class OnNarrativeTransitionBlocked(MulticastDelegateBase):  [NarrativeCore/NarrativeLevelTransition.h]
+  // On Narrative Transition Blocked  Delegate Signature
+  // 
+  // Args:
+  //     message (Text):
+
+### class OnNarrativeTransitionStarted(MulticastDelegateBase):  [NarrativeCore/NarrativeLevelTransition.h]
+  // On Narrative Transition Started  Delegate Signature
+  // 
+  // Args:
+  //     target_level_name (Name):
+
+### class NB_DialogueLine(StructBase):  [NarrativeCore/DialogueRunnerComponent.h]
+  // Dialogue data structures
+  P speaker: (Name):  [Read-Only] The character name who speaks this line.
+  P text: (Text):  [Read-Only] The actual dialogue text shown in-game.
+  P sound: (SoundBase):  [Read-Only] Voice audio for this line. Can be auto-generated via TTS or manually assigned.
+  P localization_key: (str):  [Read-Only] String table key for localized text. Leave empty to use Text directly.
+  P expression: (Name):  [Read-Only] Expression portrait for this line (Angry, Happy, Hurt...). Empty uses the speaker's default portrait.
+  P tags: (Map[Name, str]):  [Read-Only] Tags like 'require', 'set', 'event', 'goto', or custom keys.
+  INIT(self, speaker: Name = "None", text: Text = "", sound: SoundBase = None, localization_key: str = "", expression: Name = "None", tags: Map[Name, str] = {}) -> None:
+        ...
+    @property
+    def speaker(self)
+  P expression (Name): [Read-Write] Expression portrait for this line (Angry, Happy, Hurt...). Empty uses the speaker's default portrait.
+  P localization_key (str): [Read-Write] String table key for localized text. Leave empty to use Text directly.
+  P sound (SoundBase): [Read-Write] Voice audio for this line. Can be auto-generated via TTS or manually assigned.
+  P speaker (Name): [Read-Write] The character name who speaks this line.
+  P tags (Map[Name, str]): [Read-Write] Tags like 'require', 'set', 'event', 'goto', or custom keys.
+  P text (Text): [Read-Write] The actual dialogue text shown in-game.
+
+### class NB_DialoguePage(StructBase):  [NarrativeCore/DialogueRunnerComponent.h]
+  // NB Dialogue Page
+  P page_id: (Name):  [Read-Only] Unique page ID — referenced by goto tags in choices.
+  P lines: (Array[NB_DialogueLine]):  [Read-Only] Ordered list of dialogue lines on this page.
+  P choices: (Array[NB_DialogueChoice]):  [Read-Only] Player choices shown after all lines have been delivered.
+  P sound: (SoundBase):  [Read-Only] Audio that plays when this page starts. Use for ambient, music, or page-level narration.
+  P cinematic: (NB_CinematicDirective):  [Read-Only] Camera, blend, shake, and visibility settings for this page.
+  P tags: (Map[Name, str]):  [Read-Only] Page-level tags. 'require' gates entry via smart-start scoring.
+  P graph_position: (Vector2D):  [Read-Only] Position of this node in the graph editor canvas.
+  INIT(self, page_id: Name = "None", lines: Array[NB_DialogueLine] = [], choices: Array[NB_DialogueChoice] = [], sound: SoundBase = None, cinematic: NB_CinematicDirective = ["None", 0.000000, None, 1.000000, [], []], tags: Map[Name, str] = {}, graph_position: Vector2D = [0.000000, 0.000000]) -> None:
+        ...
+    @property
+    def page_id(self)
+  P choices (Array[NB_DialogueChoice]): [Read-Write] Player choices shown after all lines have been delivered.
+  P cinematic (NB_CinematicDirective): [Read-Write] Camera, blend, shake, and visibility settings for this page.
+  P graph_position (Vector2D): [Read-Write] Position of this node in the graph editor canvas.
+  P lines (Array[NB_DialogueLine]): [Read-Write] Ordered list of dialogue lines on this page.
+  P page_id (Name): [Read-Write] Unique page ID — referenced by goto tags in choices.
+  P sound (SoundBase): [Read-Write] Audio that plays when this page starts. Use for ambient, music, or page-level narration.
+  P tags (Map[Name, str]): [Read-Write] Page-level tags. 'require' gates entry via smart-start scoring.
+
+### class NB_CinematicDirective(StructBase):  [NarrativeCore/DialogueRunnerComponent.h]
+  // Cinematic directive — per-page camera + visibility control
+  P camera_tag: (Name):  [Read-Write] Actor tag of the CameraActor to cut/blend to when this page starts.
+  P blend_time: (float):  [Read-Write] Blend duration in seconds. 0 = instant cut.
+  P camera_shake: (type(Class)):  [Read-Write] Camera shake class to play on this page. Leave empty for none.
+  P camera_shake_scale: (float):  [Read-Write] Shake intensity multiplier.
+  P show_actor_tags: (Array[Name]):  [Read-Write] Actors with these tags will be set visible when this page starts.
+  P hide_actor_tags: (Array[Name]):  [Read-Write] Actors with these tags will be hidden when this page starts.
+  INIT(self, camera_tag: Name = "None", blend_time: float = 0.000000, camera_shake: Class = None, camera_shake_scale: float = 0.000000, show_actor_tags: Array[Name] = [], hide_actor_tags: Array[Name] = []) -> None:
+        ...
+    @property
+    def camera_tag(self)
+  P blend_time (float): [Read-Write] Blend duration in seconds. 0 = instant cut.
+  P camera_shake (type(Class)): [Read-Write] Camera shake class to play on this page. Leave empty for none.
+  P camera_shake_scale (float): [Read-Write] Shake intensity multiplier.
+  P camera_tag (Name): [Read-Write] Actor tag of the CameraActor to cut/blend to when this page starts.
+  P hide_actor_tags (Array[Name]): [Read-Write] Actors with these tags will be hidden when this page starts.
+  P show_actor_tags (Array[Name]): [Read-Write] Actors with these tags will be set visible when this page starts.
+
+### class NB_DialogueChoice(StructBase):  [NarrativeCore/DialogueRunnerComponent.h]
+  // NB Dialogue Choice
+  P text: (Text):  [Read-Only] Text displayed for this dialogue choice.
+  P localization_key: (str):  [Read-Only] String table key for localized choice text. Leave empty to use Text directly.
+  P tags: (Map[Name, str]):  [Read-Only] Tags like 'goto', 'require', 'set', 'event', or custom keys.
+  INIT(self, text: Text = "", localization_key: str = "", tags: Map[Name, str] = {}) -> None:
+        ...
+    @property
+    def text(self)
+  P localization_key (str): [Read-Write] String table key for localized choice text. Leave empty to use Text directly.
+  P tags (Map[Name, str]): [Read-Write] Tags like 'goto', 'require', 'set', 'event', or custom keys.
+  P text (Text): [Read-Write] Text displayed for this dialogue choice.
+
+### class NB_BarkPlayedInfo(StructBase):  [NarrativeCore/BarkComponent.h]
+  // Payload broadcast when a bark fires.
+  P text: (Text):  [Read-Only]
+  P sound: (SoundBase):  [Read-Only]
+  P audio_duration: (float):  [Read-Only]
+  P priority: (int32):  [Read-Only]
+  P bark_source: (Actor):  [Read-Only] The actor that owns this bark component (the NPC).
+  INIT(self, text: Text = "", sound: SoundBase = None, audio_duration: float = 0.000000, priority: int = 0, bark_source: Actor = None) -> None:
+        ...
+    @property
+    def text(self)
+  P audio_duration (float): [Read-Write]
+  P bark_source (Actor): [Read-Write] The actor that owns this bark component (the NPC).
+  P priority (int32): [Read-Write]
+  P sound (SoundBase): [Read-Write]
+  P text (Text): [Read-Write]
+
+### class NB_EventPayload(StructBase):  [NarrativeCore/NarrativeEventSubsystem.h]
+  // NB Event Payload
+  P data: (Map[Name, str]):  [Read-Write]
+  INIT(self, data: Map[Name, str] = {}) -> None:
+        ...
+    @property
+    def data(self)
+  P data (Map[Name, str]): [Read-Write]
+
+### class NB_BarkEntry(StructBase):  [NarrativeCore/BarkSet.h]
+  // NB Bark Entry
+  P text: (Text):  [Read-Only]
+  P sound: (SoundBase):  [Read-Only] Optional audio to play with this bark.
+  P localization_key: (str):  [Read-Only] String table key for localized text. Leave empty to use Text directly.
+  P priority: (int32):  [Read-Only] Higher priority entries are chosen first. Among equal priority, weight is used.
+  P weight: (int32):  [Read-Only] Relative weight for random selection among same-priority candidates.
+  P cooldown_seconds: (float):  [Read-Only]
+  P max_plays: (int32):  [Read-Only] Max times this entry can play. 0 = unlimited.
+  P tags: (Map[Name, str]):  [Read-Only] Require/voice/sfx tags — "require" is evaluated against NarrativeStateSubsystem.
+  INIT(self, text: Text = "", sound: SoundBase = None, localization_key: str = "", priority: int = 0, weight: int = 0, cooldown_seconds: float = 0.000000, max_plays: int = 0, tags: Map[Name, str] = {}) -> None:
+        ...
+    @property
+    def text(self)
+  P cooldown_seconds (float): [Read-Write]
+  P localization_key (str): [Read-Write] String table key for localized text. Leave empty to use Text directly.
+  P max_plays (int32): [Read-Write] Max times this entry can play. 0 = unlimited.
+  P priority (int32): [Read-Write] Higher priority entries are chosen first. Among equal priority, weight is used.
+  P sound (SoundBase): [Read-Write] Optional audio to play with this bark.
+  P tags (Map[Name, str]): [Read-Write] Require/voice/sfx tags — "require" is evaluated against NarrativeStateSubsystem.
+  P text (Text): [Read-Write]
+  P weight (int32): [Read-Write] Relative weight for random selection among same-priority candidates.
+
+### class QuestRuntimeState(StructBase):  [NarrativeCore/NarrativeQuestSubsystem.h]
+  // Runtime record for a quest
+  P state: (QuestStageState):  [Read-Only]
+  P current_stage: (int32):  [Read-Only]
+  INIT(self, state: QuestStageState = QuestStageState.NONE, current_stage: int = 0) -> None:
+        ...
+    @property
+    def state(self)
+  P current_stage (int32): [Read-Only]
+  P state (QuestStageState): [Read-Only]
+
+### class NB_NameIntPair(StructBase):  [NarrativeCore/NarrativeReplicator.h]
+  // --- NEW: simple pair structs for replication ---
+
+### class NB_NameBoolPair(StructBase):  [NarrativeCore/NarrativeReplicator.h]
+  // NB Name Bool Pair
+
+### class NB_Facts(StructBase):  [NarrativeCore/NarrativeStateSubsystem.h]
+  // NB Facts
+  P ints: (Map[Name, int32]):  [Read-Write]
+  P floats: (Map[Name, float]):  [Read-Write]
+  P bools: (Map[Name, bool]):  [Read-Write]
+  P strings: (Map[Name, str]):  [Read-Write]
+  INIT(self, ints: Map[Name, int] = {}, floats: Map[Name, float] = {}, bools: Map[Name, bool] = {}, strings: Map[Name, str] = {}) -> None:
+        ...
+    @property
+    def ints(self)
+  P bools (Map[Name, bool]): [Read-Write]
+  P floats (Map[Name, float]): [Read-Write]
+  P ints (Map[Name, int32]): [Read-Write]
+  P strings (Map[Name, str]): [Read-Write]
+
+### class NB_VariableEntry(StructBase):  [NarrativeCore/NarrativeVariableRegistry.h]
+  // A single variable entry in the registry
+  P name: (Name):  [Read-Write] The variable name as used in require/set tags and Blueprint nodes.
+  P type: (NB_VarType):  [Read-Write] Data type of this variable.
+  P description: (str):  [Read-Write] Human-readable description shown in the Dialogue Crafter tooltip.
+  P category: (str):  [Read-Write] Optional grouping label (e.g. "Player", "World", "Act1"). Variables with the same category are grouped together in the crafter UI.
+  P has_default: (bool):  [Read-Write] Whether this variable should be seeded into NarrativeStateSubsystem at game start if it hasn't been set yet.
+  P default_value: (str):  [Read-Write] The default value as a string — parsed according to Type at seed time. Bool: "true"/"false". Int: "0". Float: "0.0". String: any value. Only meaningful when bHasDefault is true.
+  INIT(self, name: Name = "None", type: NB_VarType = NB_VarType.BOOL, description: str = "", category: str = "", has_default: bool = False, default_value: str = "") -> None:
+        ...
+    @property
+    def name(self)
+  P category (str): [Read-Write] Optional grouping label (e.g. "Player", "World", "Act1"). Variables with the same category are grouped together in the crafter UI.
+  P default_value (str): [Read-Write] The default value as a string — parsed according to Type at seed time. Bool: "true"/"false". Int: "0". Float: "0.0". String: any value. Only meaningful when bHasDefault is true.
+  P description (str): [Read-Write] Human-readable description shown in the Dialogue Crafter tooltip.
+  P has_default (bool): [Read-Write] Whether this variable should be seeded into NarrativeStateSubsystem at game start if it hasn't been set yet.
+  P name (Name): [Read-Write] The variable name as used in require/set tags and Blueprint nodes.
+  P type (NB_VarType): [Read-Write] Data type of this variable.
+
+### class NB_QuestEntry(StructBase):  [NarrativeCore/NarrativeVariableRegistry.h]
+  // A single quest entry in the registry
+  P quest_id: (Name):  [Read-Write] The quest ID as used in QuestStart/QuestComplete tags.
+  P display_name: (str):  [Read-Write] Friendly name shown in the UI (e.g. "Find the Wedding Ring").
+  P description: (str):  [Read-Write] Designer notes — what this quest is about, triggers, rewards etc.
+  P category: (str):  [Read-Write] Category/chapter grouping (e.g. "Act 1", "Side Quests").
+  INIT(self, quest_id: Name = "None", display_name: str = "", description: str = "", category: str = "") -> None:
+        ...
+    @property
+    def quest_id(self)
+  P category (str): [Read-Write] Category/chapter grouping (e.g. "Act 1", "Side Quests").
+  P description (str): [Read-Write] Designer notes — what this quest is about, triggers, rewards etc.
+  P display_name (str): [Read-Write] Friendly name shown in the UI (e.g. "Find the Wedding Ring").
+  P quest_id (Name): [Read-Write] The quest ID as used in QuestStart/QuestComplete tags.
+
+### class NB_SpeakerEntry(StructBase):  [NarrativeCore/NarrativeVariableRegistry.h]
+  // A registered speaker entry
+  P name: (Name):  [Read-Write] The speaker name as it appears in dialogue lines (e.g. "Villager", "Player").
+  P description: (str):  [Read-Write] Optional description — role, location, notes for writers.
+  P tts_provider: (NB_TTSProvider):  [Read-Write] TTS provider for editor-time voice generation.
+  P voice_id: (str):  [Read-Write] Provider-specific voice identifier. Google: e.g. "en-US-Neural2-D" OpenAI: e.g. "onyx", "nova", "shimmer" ElevenLabs: voice ID from your account
+  P language_code: (str):  [Read-Write] Language code for Google TTS. e.g. "en-US", "en-GB"
+  P default_portrait: (Texture2D):  [Read-Write] Portrait shown for this speaker's lines. Leave empty for a speaker with no portrait -- the dialogue box simply renders without one.
+  P expressions: (Map[Name, Texture2D]):  [Read-Write] Named expression variants (Angry, Happy, Hurt...). A line picks one by name; anything unrecognised falls back to the default portrait.
+  INIT(self, name: Name = "None", description: str = "", tts_provider: NB_TTSProvider = NB_TTSProvider.NONE, voice_id: str = "", language_code: str = "", default_portrait: Texture2D = None, expressions: Map[Name, Texture2D] = {}) -> None:
+        ...
+    @property
+    def name(self)
+  P default_portrait (Texture2D): [Read-Write] Portrait shown for this speaker's lines. Leave empty for a speaker with no portrait -- the dialogue box simply renders without one.
+  P description (str): [Read-Write] Optional description — role, location, notes for writers.
+  P expressions (Map[Name, Texture2D]): [Read-Write] Named expression variants (Angry, Happy, Hurt...). A line picks one by name; anything unrecognised falls back to the default portrait.
+  P language_code (str): [Read-Write] Language code for Google TTS. e.g. "en-US", "en-GB"
+  P name (Name): [Read-Write] The speaker name as it appears in dialogue lines (e.g. "Villager", "Player").
+  P tts_provider (NB_TTSProvider): [Read-Write] TTS provider for editor-time voice generation.
+  P voice_id (str): [Read-Write] Provider-specific voice identifier. Google: e.g. "en-US-Neural2-D" OpenAI: e.g. "onyx", "nova", "shimmer" ElevenLabs: voice ID from your account
+
+### class NB_QuestObjective(StructBase):  [NarrativeCore/QuestAsset.h]
+  // NB Quest Objective
+  P id: (Name):  [Read-Only] Unique identifier for this objective (e.g. "TalkToStanton").
+  P display_name: (Text):  [Read-Only] Display text shown in the quest journal (e.g. "Talk to Stanton about the ring").
+  P description: (Text):  [Read-Only] Designer description / notes.
+  P optional: (bool):  [Read-Only] If true, this objective is optional and won't block quest completion.
+  P required_count: (int32):  [Read-Only] For countable objectives (e.g. "Collect 5 herbs"). 0 = single completion.
+  P conditions: (Map[Name, str]):  [Read-Only] Conditions that must pass for this objective to be completable. Uses the standard tag map: "require" = condition expression.
+  P on_complete: (Map[Name, str]):  [Read-Only] Actions triggered when this objective completes. Standard tags: "set", "event", "addtag", etc.
+  INIT(self, id: Name = "None", display_name: Text = "", description: Text = "", optional: bool = False, required_count: int = 0, conditions: Map[Name, str] = {}, on_complete: Map[Name, str] = {}) -> None:
+        ...
+    @property
+    def id(self)
+  P conditions (Map[Name, str]): [Read-Write] Conditions that must pass for this objective to be completable. Uses the standard tag map: "require" = condition expression.
+  P description (Text): [Read-Write] Designer description / notes.
+  P display_name (Text): [Read-Write] Display text shown in the quest journal (e.g. "Talk to Stanton about the ring").
+  P id (Name): [Read-Write] Unique identifier for this objective (e.g. "TalkToStanton").
+  P on_complete (Map[Name, str]): [Read-Write] Actions triggered when this objective completes. Standard tags: "set", "event", "addtag", etc.
+  P optional (bool): [Read-Write] If true, this objective is optional and won't block quest completion.
+  P required_count (int32): [Read-Write] For countable objectives (e.g. "Collect 5 herbs"). 0 = single completion.
+
+### class NB_CharacterEntry(StructBase):  [NarrativeCore/NarrativeGameContext.h]
+  // NB Character Entry
+  P ipa_pronunciation (str): [Read-Write] IPA pronunciation for Google Cloud TTS — e.g. "ɛɹ.skɪn" for "Earskin". When set, the name is wrapped in SSML phoneme tags for precise control. OpenAI and ElevenLabs ignore this and use the Pronunciation field.
+  P name (Name): [Read-Write] Character name — appears in Speaker autocomplete in dialogue editor.
+  P personality (str): [Read-Write] Personality description for AI dialogue generation.
+  P pronunciation (str): [Read-Write] Phonetic pronunciation hint for TTS — e.g. "air skin" for "Earskin". When set, the character's name is replaced with this text before TTS. Works with all TTS providers.
+  P relationships (str): [Read-Write] Relationships to other characters — e.g. "Reports to Director Kane".
+  P role (str): [Read-Write] Role in the story — e.g. "Protagonist", "Antagonist", "Office Manager".
+  P speaking_style (str): [Read-Write] How this character speaks — e.g. "Dry wit, formal, uses understatement".
+
+### class NB_FactionEntry(StructBase):  [NarrativeCore/NarrativeGameContext.h]
+  // NB Faction Entry
+  P alignment (str): [Read-Write] e.g. "Lawful", "Neutral", "Hostile", "Secret"
+  P description (str): [Read-Write]
+  P name (Name): [Read-Write]
+
+### class NB_GlossaryEntry(StructBase):  [NarrativeCore/NarrativeGameContext.h]
+  // NB Glossary Entry
+  P definition (str): [Read-Write]
+  P ipa_pronunciation (str): [Read-Write] Optional IPA (International Phonetic Alphabet) pronunciation. e.g. "ɛl.ɛ.kɹɑ" for "Elekra".  When set AND the TTS provider is Google Cloud, the term is wrapped in an SSML <phoneme> tag for precise pronunciation control. OpenAI and ElevenLabs do not support SSML, so they fall back to the plain-text Pronunciation field above.  Leave empty to use the plain-text pronunciation for all providers.
+  P pronunciation (str): [Read-Write] Phonetic pronunciation hint for TTS engines — e.g. "AY-ther-vail". When set, this replaces the Term in text sent to TTS so the voice speaks it correctly. The original text in dialogue assets is unchanged. Leave empty to let the TTS engine pronounce the term naturally.
+  P term (str): [Read-Write] World-specific term — e.g. "Aetherveil", "Clockwork Syndicate"
+
+### class NB_LocationEntry(StructBase):  [NarrativeCore/NarrativeGameContext.h]
+  // NB Location Entry
+  P connected_characters (Array[Name]): [Read-Write] Characters typically found here.
+  P description (str): [Read-Write] Physical description, sensory details, atmosphere.
+  P key_features (str): [Read-Write] Notable props, objects, or features at this location.
+  P mood (str): [Read-Write] Mood/atmosphere — e.g. "Tense", "Welcoming", "Eerie", "Bustling".
+  P name (str): [Read-Write] Location name — e.g. "The Rusty Compass", "Sky Bridge Level 3"
+
+### class NB_EventEntry(StructBase):  [NarrativeCore/NarrativeGameContext.h]
+  // NB Event Entry
+  P consequences (str): [Read-Write] What changes because of this event? Story consequences.
+  P description (str): [Read-Write] What happens and why it matters.
+  P location (str): [Read-Write] Where does this event occur?
+  P participants (Array[Name]): [Read-Write] Characters involved in this event.
+  P sequence_order (int32): [Read-Write] Suggested sequence order (0-based). Multiple events can share the same number for concurrent events. Used for editorial ordering only.
+  P title (str): [Read-Write] Short event title — e.g. "The Patrol Disappears", "Dex's Map Reveals the Pattern"
+  P trigger (str): [Read-Write] What triggers or causes this event?
+
+### class NB_SceneEntry(StructBase):  [NarrativeCore/NarrativeGameContext.h]
+  // A Scene is a self-contained dramatic unit with enough context to generate
+  // a full game sequence — conversations, barks, quests, camera directives.
+  // Think of it as a "recipe" the plugin can use to build playable content.
+  P conflict (str): [Read-Write] The core conflict, tension, or question driving this scene.
+  P dialogue_hooks (str): [Read-Write] Key dialogue moments or lines that should appear in this scene.
+  P gameplay_hooks (str): [Read-Write] Connections to quests, variables, or other scenes.
+  P location (str): [Read-Write] Where the scene takes place.
+  P participants (Array[Name]): [Read-Write] Characters who speak or act in this scene.
+  P resolution (str): [Read-Write] How the scene can resolve — possible outcomes.
+  P sequence_order (int32): [Read-Write] Suggested sequence order within the narrative. Scenes with the same order can happen in any order.
+  P setup (str): [Read-Write] The dramatic setup — what's happening when this scene starts.
+  P title (str): [Read-Write] Scene title — e.g. "Maren Warns the Traveller", "Dex Reveals the Map"
+  P tone (str): [Read-Write] Emotional tone or atmosphere — e.g. "Suspicious warmth", "Rising dread".
+
+### class DialoguePlayerController(PlayerController):  [NarrativeCore/DialoguePlayerController.h]
+  // Dialogue Player Controller
+  F show_dialogue(self, runner: DialogueRunnerComponent) -> None  // Show Dialogue
+  F hide_dialogue(self) -> None  // Hide Dialogue
+
+### class NarrativeSaveGame(SaveGame):  [NarrativeCore/NarrativeSaveGame.h]
+  // SaveGame object used by NarrativeStateSubsystem to persist narrative state.
+  // Not intended for direct use — call SaveState/LoadState on the subsystem instead.
+
+### class DialogueRunnerComponent(ActorComponent):  [NarrativeCore/DialogueRunnerComponent.h]
+  // Dialogue runner
+  // 
+  // Built-in tag keys processed by the runner:
+  //   require      — condition expression; line/choice/page skipped if false
+  //   set          — "VarName=Value"; always writes to NarrativeStateSubsystem
+  //   setdefault   — "VarName=Value"; writes only if variable not yet set
+  //   goto         — on choices: "PageId"; navigates to target page
+  //   event        — "EventName"; broadcasts via NarrativeEventSubsystem
+  //   addtag       — "GameplayTag"; adds a gameplay tag to state
+  //   removetag    — "GameplayTag"; removes a gameplay tag from state
+  //   QuestStart   — "QuestId"; starts a quest via NarrativeQuestSubsystem
+  //   QuestComplete, QuestFail, QuestAbandon — same pattern
+  //   AllowInput   — on page tags: prevents input lock when conversation starts
+  //                   (player retains movement/interaction while dialogue runs)
+  // 
+  // Any other tag key is broadcast via OnTag for custom Blueprint handling.
+  P conversation: (ConversationAsset):  [Read-Write] Assign a Conversation Asset to run. Can also be set at runtime via StartConversationWithAsset().
+  P auto_start_on_begin_play: (bool):  [Read-Write] When enabled, the conversation starts automatically when the game begins.
+  P dialogue_style_override: (DialogueStyle):  [Read-Write] Overrides the project-wide dialogue style for this runner only. Leave unset to use the project setting.
+  P on_line: (NB_OnLine):  [Read-Write] Fires for each dialogue line. Bind in Blueprint to drive your UI.
+  P on_choices: (NB_OnChoices):  [Read-Write] Fires when the runner reaches a choice branch.
+  P on_tag: (NB_OnTag):  [Read-Write] Fires for every tag key/value pair on pages, lines, and choices. Use this in Blueprint to respond to custom tags (camera cuts, animations, audio, etc.). Tags with key "event" are also automatically forwarded to NarrativeEventSubsystem.
+  P on_cinematic: (NB_OnCinematic):  [Read-Write] Fires when a new page starts and has cinematic data (camera, visibility, shake). NarrativeCinematicsComponent binds to this automatically. You can also bind from Blueprint for custom handling.
+  P on_conversation_started: (NB_OnConversationStarted):  [Read-Write]
+  P on_conversation_finished: (NB_OnConversationFinished):  [Read-Write]
+  F start_conversation(self, page_id: Name = "None") -> None  // Start the assigned Conversation asset from its default start page, or a specific PageId.
+  S resolve_portrait_for_line(cls, line: NB_DialogueLine) -> Texture2D  // Portrait texture for this line: expression variant, then speaker default, then none.
+  F release_advance(self) -> None  // Release Advance
+  F is_held(self) -> bool  // Is Held
+  F is_conversation_active(self) -> bool  // Returns true while a conversation is actively running.
+  F hold_advance(self) -> None  // Pause progress (Advance/Choose-goto) until ReleaseAdvance is called the same number of times. Used by `do` tags: the dialogue waits for the scripted stage directions to finish.
+  F choose(self, index: int) -> None  // Choose a branch by 0-based index when the runner is waiting at a choice prompt.
+  F advance(self) -> None  // Advance to the next line. Ends the conversation if no lines and no choices remain.
+
+### class NarrativeShotCamera(Actor):  [NarrativeCore/NarrativeShotCamera.h]
+  // An authored camera angle for level storytelling. Place one per room / beat, aim it like any camera,
+  // then either
+  //   - pair it with a Narrative Shot Volume (the view eases to this camera while the player is inside), or
+  //   - call PlayGlance from anything (an event, a dialogue beat, a trigger) to cut to it for a few
+  //     seconds -- "look at the door the guard is about to come through" -- and hand the view back.
+  // 
+  // The camera can keep watching the player (or a point of interest) from its fixed position, frame a
+  // point between the two, and push in slowly for tension. Movement stays camera-relative: the player's
+  // control yaw is set to the shot's authored yaw when it takes over, so W always means "away from camera".
+  P shot_id: (Name):  [Read-Write]
+  P blend_in_seconds: (float):  [Read-Write] Seconds to blend into this shot. 0 = hard cut.
+  P blend_out_seconds: (float):  [Read-Write] Seconds to blend back to the player's own camera when the last shot ends.
+  P blend_function: (NarrativeInspectBlend):  [Read-Write]
+  P blend_exponent: (float):  [Read-Write]
+  P track_player: (bool):  [Read-Write] Keep turning to follow the player from the fixed camera position.
+  P focus_actor: (Actor):  [Read-Write] Optional point of interest (the door, the window, the guard...). With FocusWeight above 0 the camera frames it.
+  P focus_weight: (float):  [Read-Write] 0 = frame only the player, 1 = frame only the focus actor, in between = a point on the line between them.
+  P aim_offset: (Vector):  [Read-Write] Added to the target's location when aiming (to look at the chest rather than the feet).
+  P track_smoothing: (float):  [Read-Write] Higher = the camera follows more tightly; lower = a lazier, more filmic pan.
+  P max_track_yaw: (float):  [Read-Write] The tracking never turns further than this away from the authored aim (degrees).
+  P max_track_pitch: (float):  [Read-Write]
+  P push_in_cm: (float):  [Read-Write] Slow dolly toward the aim point over PushInSeconds, in cm (0 = none).
+  P push_in_seconds: (float):  [Read-Write]
+  P zoom_to_fov: (float):  [Read-Write] Slowly zoom to this field of view over ZoomSeconds (0 = off).
+  P zoom_seconds: (float):  [Read-Write]
+  P align_movement: (bool):  [Read-Write] Make the player's controls camera-relative to this shot (control yaw = the shot's authored yaw).
+  P scene_root: (SceneComponent):  [Read-Only]
+  P camera: (CameraComponent):  [Read-Only]
+  F play_glance(self, seconds: float = 3.000000, lock_player_input: bool = True) -> None  // Cut to this shot for a few seconds (e.g. to show where a sound came from), then return to whatever was showing.
+  F is_active_shot(self) -> bool  // Is Active Shot
+
+### class NarrativeInspectCamera(Actor):  [NarrativeCore/NarrativeInspectCamera.h]
+  // A fixed "look closer" camera. Call EnterInspect from anything (an interact prompt, a trigger volume,
+  // a dialogue event, Sequencer) and the player's view blends smoothly into this camera; the player's
+  // movement is locked, they can optionally look around within a small cone, and pressing the exit key
+  // (E / Escape / gamepad B by default) blends the view back to the player.
+  // 
+  //  - Place the actor in the level, position/aim it like any camera (the details panel exposes the
+  //    Camera component: field of view, depth of field and other post-process settings).
+  //  - Tune BlendInSeconds / BlendOutSeconds / BlendFunction for the transition.
+  //  - Optional narrative gate and flags use the same UNarrativeStateSubsystem bool store as quest items.
+  // 
+  // Games that already route "E" through their own interaction code should call
+  // UNarrativeInspectSubsystem::RequestExit at the top of that handler so the same key steps back out.
+  P blend_in_seconds: (float):  [Read-Write] Seconds to blend from the player's camera into this one.
+  P blend_out_seconds: (float):  [Read-Write] Seconds to blend back to the player's camera.
+  P blend_function: (NarrativeInspectBlend):  [Read-Write]
+  P blend_exponent: (float):  [Read-Write] Curve steepness for the ease functions (2-3 feels natural; ignored for Linear).
+  P lock_player_input: (bool):  [Read-Write] Block the player's movement and camera input while inspecting.
+  P hide_pawn_while_inspecting: (bool):  [Read-Write] Hide the player's pawn once the blend-in has finished (useful when the camera looks back at it).
+  P allow_look_around: (bool):  [Read-Write] Let the player nudge the view with the mouse / right stick, within the limits below.
+  P look_yaw_limit: (float):  [Read-Write] Maximum horizontal deviation from the camera's aim, in degrees each way.
+  P look_pitch_limit: (float):  [Read-Write] Maximum vertical deviation from the camera's aim, in degrees each way.
+  P look_sensitivity: (float):  [Read-Write] Degrees of camera motion per unit of mouse / stick input.
+  P look_smoothing: (float):  [Read-Write] How quickly the view follows the input (higher = snappier).
+  P exit_keys: (Array[Key]):  [Read-Write] Keys that step back out of the inspect view.
+  P show_exit_hint: (bool):  [Read-Write] Show a small "[E] Step back" hint along the bottom of the screen while inspecting.
+  P exit_hint: (Text):  [Read-Write]
+  P exit_arm_delay: (float):  [Read-Write] Ignore exit presses for this long after entering, so the key that opened the view can't also close it.
+  P required_bool_key: (Name):  [Read-Write] If set, this Narrative State bool must be true before the view can be entered.
+  P blocked_message: (Text):  [Read-Write] Shown by callers (see CanEnter) when the gate fails.
+  P sets_bool_on_enter: (Name):  [Read-Write] Narrative State bool set to true when the view is entered (e.g. "inspected_window").
+  P sets_bool_on_exit: (Name):  [Read-Write] Narrative State bool set to true when the view is left.
+  P ambient_loop: (SoundBase):  [Read-Write] Looping bed that fades in while this view is active (a river, wind, a crowd...).
+  P ambient_volume: (float):  [Read-Write]
+  P ambient_low_pass_hz: (float):  [Read-Write] Low-pass cutoff (Hz) that muffles the loop so it reads as distant, e.g. a river heard through a wall. 0 = off.
+  P ambient_fade_in_seconds: (float):  [Read-Write]
+  P ambient_fade_out_seconds: (float):  [Read-Write]
+  P random_sounds: (Array[SoundBase]):  [Read-Write] Played at random intervals only while the loop is running (gulls over a river, a distant bell...).
+  P random_min_interval: (float):  [Read-Write]
+  P random_max_interval: (float):  [Read-Write]
+  P random_first_delay: (float):  [Read-Write] Delay before the first random sound after entering.
+  P random_volume: (float):  [Read-Write]
+  P random_low_pass_hz: (float):  [Read-Write] Low-pass cutoff (Hz) for the random sounds, so they sound far off too. 0 = off.
+  P random_variation: (float):  [Read-Write] Each play picks a volume/pitch within +/- this fraction so repeats don't sound identical.
+  P on_inspect_entered: (OnNarrativeInspectEntered):  [Read-Write] Fired as the blend-in begins.
+  P on_inspect_exited: (OnNarrativeInspectExited):  [Read-Write] Fired once the player has their own camera back.
+  P scene_root: (SceneComponent):  [Read-Only]
+  P camera: (CameraComponent):  [Read-Only]
+  F is_inspecting(self) -> bool  // Is Inspecting
+  F exit_inspect(self, force: bool = False) -> bool  // Blend back to the player's camera. Ignored while the exit arm delay is still running unless bForce.
+  F enter_inspect(self, player_controller: PlayerController) -> bool  // Blend the given player's view into this camera. Returns false if already inspecting or the gate fails.
+  F can_enter(self) -> bool  // ── API ───────────────────────────────────────────────────────────────────
+
+### class ConversationAsset(DataAsset):  [NarrativeCore/DialogueRunnerComponent.h]
+  // NOTE: The shared Slate widget is a private static member of UDialogueRunnerComponent.
+  //       There is no free-standing static here — that was a bug causing linker errors.
+  P start_page_id: (Name):  [Read-Only] Starting page ID. Leave empty for smart-start (automatic best-match).
+  P pages: (Array[NB_DialoguePage]):  [Read-Only] All pages in this conversation. Each page contains lines, choices, and tags.
+
+### class NarrativeCinematicsComponent(ActorComponent):  [NarrativeCore/NarrativeCinematicsComponent.h]
+  // Drop-in component that handles camera switching, blending, camera shake,
+  // and actor visibility toggling during dialogue. Place on any actor that
+  // also has a DialogueRunnerComponent (or assign one explicitly).
+  // 
+  // Supports two modes simultaneously:
+  //  1. Per-page — FNB_CinematicDirective fields on each dialogue page,
+  //     fired automatically via OnCinematic.
+  //  2. Event-driven — custom tags on lines/choices (camera=, show=, hide=,
+  //     shake=, blend=) processed via OnTag.
+  // 
+  // All key functions are virtual so you can subclass for custom behaviour.
+  P dialogue_runner: (DialogueRunnerComponent):  [Read-Write] Leave empty to auto-find a DialogueRunnerComponent on this actor.
+  P default_blend_time: (float):  [Read-Write] Default blend time for event-driven 'camera=' tags.
+  P default_shake_scale: (float):  [Read-Write] Default shake scale for event-driven 'shake=' tags.
+  P auto_revert_visibility: (bool):  [Read-Write] Auto-revert visibility from the previous directive before applying the new one.
+  F set_actor_tag_visibility(self, actor_tag: Name, visible: bool) -> None  // Set visibility on all actors in the world that carry the given tag.
+  F restore_default_camera(self) -> None  // Restore the camera to the player's default view target.
+  F play_shake(self, shake_class: Class, scale: float) -> None  // Play a camera shake on the local player.
+  F handle_cinematic_directive(self, directive: NB_CinematicDirective) -> None  // Called for each per-page cinematic directive. Orchestrates camera + visibility.
+
+### class DialogueStyle(DataAsset):  [NarrativeCore/DialogueStyle.h]
+  // Dialogue UI style for the built-in Slate dialogue box.
+  // 
+  // Assign one under Project Settings -> Plugins -> Narrative Bridge, or per-runner on
+  // the Dialogue Runner component. Every field has a working default, so an unassigned
+  // style renders the same plain box the plugin has always shown.
+  // 
+  // Designed to cover 2D RPG textbox conventions (nine-slice frame, name plate,
+  // portrait slot, typewriter reveal) without excluding 3D projects, which use the
+  // same conventions more often than not.
+  P default_screen_position: (DialogueBoxPosition):  [Read-Write] Vertical anchor of the dialogue box on screen.
+  P default_horizontal: (DialogueBoxHorizontal):  [Read-Write] Horizontal alignment of the dialogue box on screen.
+  P screen_margin: (Margin):  [Read-Write] Space between the screen edge and the dialogue box.
+  P content_padding: (Margin):  [Read-Write] Space between the box frame and its contents.
+  P fixed_box_width: (float):  [Read-Write] Fixed box width. 0 = size to content. A fixed width stops the box resizing between lines.
+  P min_box_height: (float):  [Read-Write] Minimum box height. Stops one-word lines rendering as a thin sliver.
+  P frame_brush: (SlateBrush):  [Read-Write] Nine-slice frame for the dialogue box. Set Draw As = Box and fill in Margin for a classic RPG textbox. Leave empty for a flat colour.
+  P default_background_color: (LinearColor):  [Read-Write] Tint for the frame brush, or the flat fill colour when no frame texture is set.
+  P default_font: (SlateFontInfo):  [Read-Write] Font for the dialogue body text.
+  P default_text_color: (LinearColor):  [Read-Write] Colour for the dialogue body text.
+  P show_speaker_name: (bool):  [Read-Write] Show the speaker's name above the line.
+  P speaker_font: (SlateFontInfo):  [Read-Write] Font for the speaker name.
+  P speaker_text_color: (LinearColor):  [Read-Write] Colour for the speaker name.
+  P speaker_plate_brush: (SlateBrush):  [Read-Write] Optional nine-slice plate drawn behind the speaker name.
+  P portrait_placement: (DialoguePortraitPlacement):  [Read-Write] Where the speaker portrait sits relative to the text. Portraits are set per-speaker in the Variable Registry.
+  P portrait_size: (Vector2D):  [Read-Write] Displayed size of the portrait, in slate units.
+  P portrait_spacing: (float):  [Read-Write] Space between the portrait and the text block.
+  P portrait_frame_brush: (SlateBrush):  [Read-Write] Optional frame drawn behind the portrait.
+  P use_typewriter: (bool):  [Read-Write] Reveal the line one character at a time. Advancing mid-reveal completes the line rather than skipping it.
+  P typewriter_chars_per_second: (float):  [Read-Write] Characters revealed per second.
+  P typewriter_sound: (SoundBase):  [Read-Write] Optional blip played as characters appear.
+  P typewriter_sound_every_n_chars: (int32):  [Read-Write] Play the typewriter sound at most once every N characters.
+  P choice_font: (SlateFontInfo):  [Read-Write] Font for choice buttons.
+  P choice_text_color: (LinearColor):  [Read-Write] Colour for an unselected choice.
+  P choice_highlight_color: (LinearColor):  [Read-Write] Colour for the choice currently highlighted by keyboard or gamepad.
+  P choice_cursor_prefix: (str):  [Read-Write] Prefix drawn before the highlighted choice, e.g. a pointer glyph.
+  P choice_spacing: (float):  [Read-Write] Vertical space between choices.
+  P show_next_button: (bool):  [Read-Write] Show the Next control. Turn off for games advanced purely by key press.
+  P next_button_label: (Text):  [Read-Write] Label on the advance control.
+
+### class BarkBubbleComponent(SceneComponent):  [NarrativeCore/BarkBubbleComponent.h]
+  // Displays a speech bubble above an NPC when a bark fires or dialogue lines play.
+  // 
+  // Add this as a sibling to a UBarkComponent on any actor. It automatically
+  // binds to OnBarkPlayed and (optionally) to DialogueRunnerComponent::OnLine
+  // to show NPC dialogue lines as overhead speech bubbles.
+  P display_duration: (float):  [Read-Write] How long the speech bubble stays visible (seconds).
+  P height_offset: (float):  [Read-Write] Vertical offset from the attach point.
+  P bubble_socket_name: (Name):  [Read-Write] Socket or bone name to attach the bubble to (e.g. "head"). Leave empty for actor origin + HeightOffset.
+  P font_size: (int32):  [Read-Write] Font size for the bark text.
+  P text_color: (LinearColor):  [Read-Write] Text color.
+  P background_color: (LinearColor):  [Read-Write] Background color (with alpha for transparency).
+  P bubble_width: (float):  [Read-Write] Max width of the bubble before text wraps.
+  P clamp_to_viewport: (bool):  [Read-Write] If true (default), the bubble is clamped to stay within the camera viewport so it never flies off-screen. Applies in screen-space mode.
+  P viewport_edge_margin: (float):  [Read-Write] Margin in pixels from the screen edge when clamping.
+  P use_world_space: (bool):  [Read-Write] If true, the bubble renders in world space with proper depth occlusion. Characters and objects in front will obscure the bubble. If false (default), the bubble always renders on top in screen space.
+  P face_camera: (bool):  [Read-Write] If true, the bubble rotates to always face the active camera (billboard). Ideal for 3D games. Disable for 2D games or fixed-camera setups where the bubble should stay at a fixed orientation.
+  P two_sided: (bool):  [Read-Write] If true, the bubble renders double-sided so it is visible from behind. Useful for 2D games or fixed-camera setups where bFaceCamera is off.
+  P show_dialogue_lines: (bool):  [Read-Write] If true, NPC dialogue lines from a sibling DialogueRunnerComponent are also displayed in this speech bubble (filtered by speaker name).
+  P speaker_name: (Name):  [Read-Write] The speaker name that this bubble represents. Only dialogue lines matching this speaker are shown. Leave empty to auto-detect from the actor's name.
+  P dialogue_line_duration: (float):  [Read-Write] Duration for dialogue lines (may differ from bark duration). Set to 0 to use the same DisplayDuration as barks.
+  F hide_bubble(self) -> None  // Manually hide the bubble.
+
+### class BarkComponent(ActorComponent):  [NarrativeCore/BarkComponent.h]
+  // Attach to any NPC actor to give it ambient bark dialogue.
+  // 
+  // Barks fire automatically via proximity, narrative events, or manual calls.
+  // Barks are suppressed while any DialogueRunnerComponent on the same actor
+  // (or the player) is actively running a conversation.
+  // 
+  // Bind OnBarkPlayed in Blueprint to display speech bubbles, subtitles, or
+  // trigger animations when a bark fires.
+  P bark_sets: (Array[BarkSet]):  [Read-Write] The bark set(s) this component draws from.
+  P auto_play_sound: (bool):  [Read-Write] If true, plays the entry's Sound automatically via PlaySoundAtLocation.
+  P bark_attenuation: (SoundAttenuation):  [Read-Write] Sound attenuation asset for bark audio. Controls how bark sounds fade with distance. Ignored if bOverrideAttenuation is true.
+  P override_attenuation: (bool):  [Read-Write] If true, uses the inline AttenuationOverrides instead of BarkAttenuation asset.
+  P attenuation_overrides: (SoundAttenuationSettings):  [Read-Write] Inline attenuation settings. Only used when bOverrideAttenuation is true.
+  P use_proximity_trigger: (bool):  [Read-Write] Enable automatic bark firing when the player enters proximity.
+  P proximity_radius: (float):  [Read-Write] Distance (in units) at which proximity barks trigger.
+  P proximity_check_interval: (float):  [Read-Write] How often (seconds) to check player distance.
+  P proximity_cooldown: (float):  [Read-Write] Minimum seconds between proximity-triggered barks.
+  P suppress_during_dialogue: (bool):  [Read-Write] If true, barks are suppressed while any DialogueRunnerComponent on this actor or the player's pawn is actively running a conversation.
+  P on_bark_played: (OnBarkPlayed):  [Read-Write] Fires whenever a bark is successfully played. Bind this in Blueprint to show speech bubbles, subtitles, or trigger animations. The Info struct contains the text, optional sound, priority, and source actor.
+  F try_play_bark(self) -> Optional[Text]  // Attempt to play a bark. Automatically reads world context tags from NarrativeStateSubsystem. Returns false if suppressed by dialogue, no entry eligible, or on cooldown.
+  F reset_all_barks(self) -> None  // Resets all play counts and cooldowns across every assigned BarkSet.
+  F is_suppressed(self) -> bool  // Returns true if barks are currently suppressed (dialogue is active).
+
+### class BarkSet(DataAsset):  [NarrativeCore/BarkSet.h]
+  // Bark Set
+  P speaker: (Name):  [Read-Only] The speaker/character who delivers these barks. Used for TTS voice generation.
+  P context_tags: (GameplayTagContainer):  [Read-Only] World context tags required for any entry in this set to be eligible.
+  P trigger_event_key: (Name):  [Read-Only] If set, this bark set auto-fires when the NarrativeEventSubsystem broadcasts an event with this name. Leave None for manual-only barks.
+  P entries: (Array[NB_BarkEntry]):  [Read-Only]
+
+### class DialogueUIManager(Object):  [NarrativeCore/DialogueUIManager.h]
+  // Blueprint-accessible wrapper around the Slate Dialogue UI.
+  // Handles showing/hiding and temporarily locking player input.
+  F show_dialogue(self, runner: DialogueRunnerComponent) -> None  // Show the dialogue panel and bind it to a Dialogue Runner component
+  F initialize(self, player_controller: PlayerController) -> None  // Initialize the UI manager with an owning PlayerController
+  F hide_dialogue(self) -> None  // Hide the dialogue panel and clean up
+
+### class NarrativeActionSubsystem(TickableWorldSubsystem):  [NarrativeCore/NarrativeActions.h]
+  // Narrative Action Subsystem
+  S run_narrative_script(cls, world_context_object: Object, script: str, on_done: NarrativeActionsDone) -> None  // ── Blueprint helpers ──
+  S play_animation_on_actor(cls, world_context_object: Object, who: Actor, animation: AnimationAsset, rate: float, event_name: Name, event_time: float, on_done: NarrativeActionsDone) -> None  // Play a montage / sequence on Who's skeletal mesh; optionally fire a named narrative event at EventTime.
+  S move_actor_to(cls, world_context_object: Object, who: Actor, target: Actor, radius: float, on_done: NarrativeActionsDone) -> None  // Walk Who toward Target until within Radius (straight line; stops on timeout or when blocked).
+  S is_busy(cls, world_context_object: Object) -> bool  // True while any run is in progress.
+  S face_actor_to(cls, world_context_object: Object, who: Actor, target: Actor, seconds: float, on_done: NarrativeActionsDone) -> None  // Turn Who to face (point at) Target.
+
+### class NarrativeDebugHUDComponent(ActorComponent):  [NarrativeCore/NarrativeDebugHUDComponent.h]
+  // NarrativeDebugHUDComponent
+  // 
+  // Drop-in ActorComponent that overlays a tabbed debug panel showing:
+  //   - Quest states   (active / completed / failed / abandoned)
+  //   - Variable store  (bools, ints, floats, strings, gameplay tags)
+  //   - Event log       (scrolling real-time feed of narrative events)
+  // 
+  // Each panel can be toggled independently via Blueprint-exposed booleans.
+  // Attach to your PlayerController, HUD, or any actor — the widget is added
+  // to the first local player's viewport overlay.
+  // 
+  // Designed as a base class: override the virtual Rebuild* helpers in C++,
+  // or subclass in Blueprint and bind to OnPanelRebuilt for custom styling.
+  P show_quests: (bool):  [Read-Write] Enable the Quest States tab.
+  P show_variables: (bool):  [Read-Write] Enable the Variables tab (bools, ints, floats, strings, tags).
+  P show_events: (bool):  [Read-Write] Enable the Event Log tab.
+  P max_event_log_entries: (int32):  [Read-Write] Max number of events in the rolling log.
+  P hud_visible: (bool):  [Read-Write] Master visibility toggle. Turn off to hide the entire overlay.
+  P background_opacity: (float):  [Read-Write] Background opacity for the debug panel.
+  F refresh_hud(self) -> None  // Force a rebuild of all visible panels. Called automatically on data changes.
+
+### class NarrativeEventSubsystem(GameInstanceSubsystem):  [NarrativeCore/NarrativeEventSubsystem.h]
+  // Game-instance subsystem that fans out named narrative events to any
+  // listener (Blueprint OnEvent binding, C++ AddDynamic, or a Python
+  // script that hooks the delegate via `unreal.NarrativeEventSubsystem`).
+  // 
+  // Payload is a free-form `TMap<FName, FString>` so authors can attach
+  // whatever context each event needs without requiring a new USTRUCT.
+  P on_event: (OnNarrativeEvent):  [Read-Write] Fires every time `BroadcastEvent` is called. Bind in Blueprint (Event Graph → Assign On Event) or in C++ via AddDynamic.
+
+### class NarrativeGameContext(DataAsset):  [NarrativeCore/NarrativeGameContext.h]
+  // The creative bible for your game/story.
+  // One global context is auto-detected. Multiple contexts are supported —
+  // the AI dialogue generator will offer a smart picker.
+  // 
+  // Create via: Right-click in Content Browser → Narrative → Game Context
+  P setting: (str):  [Read-Only] Where and when the story takes place.
+
+### class NarrativeInspectSubsystem(WorldSubsystem):  [NarrativeCore/NarrativeInspectCamera.h]
+  // Tracks the active inspect view for the world so game code (for example a player controller's
+  // Interact handler) can step out of it with the same key that is normally used to interact.
+  S request_exit(cls, world_context_object: Object) -> bool  // If an inspect view is active, ask it to exit and return true so the caller can swallow the key press. Returns true even while the exit arm delay is running (the press is still consumed).
+  S is_inspecting(cls, world_context_object: Object) -> bool  // True while any inspect camera is active (entering, held or blending out).
+
+### class NarrativeLevelTransition(Actor):  [NarrativeCore/NarrativeLevelTransition.h]
+  // Level transition volume. Walk the player into it and, if the optional gate passes, travel to
+  // another level and arrive at a PlayerStart whose "Player Start Tag" matches TargetSpawnTag.
+  // 
+  //  - Place one in each level at every exit (door, road edge, airship ramp...).
+  //  - Pair it with an APlayerStart in the destination level; set that PlayerStart's tag to the
+  //    same value as TargetSpawnTag (e.g. "FromFarmhouseDoor").
+  //  - Optional gate: RequiredBoolKey is read from UNarrativeStateSubsystem (the same store that
+  //    quest items / pickups write to), so a quest can lock an exit until its flag is set.
+  // 
+  // Works for any number of levels - there is no central table to maintain.
+  P target_level: (World):  [Read-Write] Level to load when the player enters this volume.
+  P target_spawn_tag: (Name):  [Read-Write] Matches the 'Player Start Tag' of a PlayerStart in the target level.
+  P required_bool_key: (Name):  [Read-Write] Narrative State bool that must be true (e.g. a quest-complete flag). Leave empty for an always-open exit.
+  P blocked_message: (Text):  [Read-Write] Shown when the player walks into a locked exit.
+  P enabled: (bool):  [Read-Write] Master switch - lets Blueprints/Sequencer unlock an exit at the right story beat.
+  P fade_seconds: (float):  [Read-Write] Seconds the camera fades to black before travelling.
+  P arm_delay_seconds: (float):  [Read-Write] Ignore overlaps for this long after BeginPlay so spawning inside a volume can't ping-pong.
+  P player_only: (bool):  [Read-Write] Only player-controlled pawns trigger the transition.
+  P debug_label: (str):  [Read-Write] Optional label, used in logs and the debug text.
+  P on_transition_started: (OnNarrativeTransitionStarted):  [Read-Write] ── Events ────────────────────────────────────────────────────────────────
+  P on_transition_blocked: (OnNarrativeTransitionBlocked):  [Read-Write]
+  P trigger: (BoxComponent):  [Read-Only]
+  F trigger_transition(self, instigator_pawn: Pawn) -> bool  // Attempt the transition now (also what the overlap calls). Returns true if travel began.
+  S travel_to_level(cls, world_context_object: Object, target_level: World, spawn_tag: Name) -> None  // Travel directly (no gate, no fade). Handy from Blueprints / Sequencer event tracks.
+  F can_transition(self) -> bool  // True when enabled, a target is set and the gate (if any) passes.
+
+### class NarrativeQuestSubsystem(GameInstanceSubsystem):  [NarrativeCore/NarrativeQuestSubsystem.h]
+  // Central quest manager for NarrativeCore.
+  // Tracks simple quest start / complete / fail / abandon lifecycle events.
+  F start_quest(self, quest_id: Name) -> None  // Starts (or restarts) a quest by id
+  F get_tracked_quest_ids(self) -> Array[Name]  // Returns the IDs of every quest currently tracked by the subsystem.
+  F get_quest_state_map(self) -> Map[Name, QuestRuntimeState]  // Returns a copy of every tracked quest's runtime state, keyed by quest ID.
+  F get_quest_state(self, quest_id: Name) -> QuestStageState  // Retrieve current status
+  F fail_quest(self, quest_id: Name) -> None  // Marks the quest failed
+  F complete_quest(self, quest_id: Name) -> None  // Marks the quest complete
+  F abandon_quest(self, quest_id: Name) -> None  // Abandons / cancels a quest
+
+### class NarrativeReplicator(Actor):  [NarrativeCore/NarrativeReplicator.h]
+  // Narrative Replicator
+  F server_set_int(self, key: Name, value: int) -> None  // Server Set Int
+  F server_set_bool(self, key: Name, value: bool) -> None  // Server authority mutations
+  F server_remove_tag(self, tag: GameplayTag) -> None  // Server Remove Tag
+  F server_add_tag(self, tag: GameplayTag) -> None  // Server Add Tag
+
+### class NarrativeShotVolume(Actor):  [NarrativeCore/NarrativeShotCamera.h]
+  // Trigger volume that gives the player this shot while they stand inside it. Overlap neighbouring volumes a
+  // little so the hand-over is clean; when several volumes overlap the highest Priority wins, then the newest.
+  P shot: (NarrativeShotCamera):  [Read-Write]
+  P priority: (int32):  [Read-Write]
+  P required_bool_key: (Name):  [Read-Write] If set, this Narrative State bool must be true for the volume to apply (e.g. only show the ambush angle after the key was taken).
+  P box: (BoxComponent):  [Read-Only]
+
+### class NarrativeShotSubsystem(WorldSubsystem):  [NarrativeCore/NarrativeShotCamera.h]
+  // Keeps track of which shot owns the view and blends between them.
+  S is_shot_active(cls, world_context_object: Object) -> bool  // Is Shot Active
+  S get_active_shot(cls, world_context_object: Object) -> NarrativeShotCamera  // Get Active Shot
+
+### class NarrativeStateSubsystem(GameInstanceSubsystem):  [NarrativeCore/NarrativeStateSubsystem.h]
+  // Game-instance subsystem that stores all narrative world state.
+  // Access via Get Game Instance → Get Subsystem (NarrativeStateSubsystem).
+  P tags: (GameplayTagContainer):  [Read-Only] ── Gameplay Tags ─────────────────────────────────────────────────────────
+  P facts: (NB_Facts):  [Read-Only] ── Raw Facts ────────────────────────────────────────────────────────────
+  P on_changed: (OnNarrativeChanged):  [Read-Write] ── Events ────────────────────────────────────────────────────────────────
+  F set_int(self, key: Name, value: int) -> None  // Set a named integer in the narrative state store.
+  F set_float(self, key: Name, value: float) -> None  // Set a named float in the narrative state store.
+  F set_bool(self, key: Name, value: bool) -> None  // Set a named boolean in the narrative state store.
+  F seed_from_registries(self) -> None  // Seed default values from all Variable Registry assets. Called automatically at game start.
+  F save_state(self, slot_name: str = "NarrativeSave", user_index: int = 0) -> bool  // Save all narrative state to a named slot.
+  F remove_tag(self, tag: GameplayTag) -> None  // Remove a gameplay tag from the narrative state.
+  F load_state(self, slot_name: str = "NarrativeSave", user_index: int = 0) -> bool  // Load narrative state from a named slot, replacing current state.
+  F has_tag(self, tag: GameplayTag) -> bool  // Returns true if the narrative tag container has this tag.
+  F get_str(self, key: Name) -> str  // Get a named string. Returns empty string if not set.
+  F get_int(self, key: Name) -> int  // Get a named integer. Returns 0 if not set.
+  F get_float(self, key: Name) -> float  // Get a named float. Returns 0.0 if not set.
+  F get_bool(self, key: Name) -> bool  // Get a named boolean. Returns false if not set.
+  F evaluate_simple(self, expr: str) -> bool  // Evaluate a condition expression. Same syntax as dialogue require tags.
+  F does_save_exist(self, slot_name: str = "NarrativeSave", user_index: int = 0) -> bool  // Returns true if a narrative save exists in this slot.
+  F clear_state(self) -> None  // Clear all runtime narrative state. Does not delete save files.
+  F add_tag(self, tag: GameplayTag) -> None  // Add a gameplay tag to the narrative state.
+
+### class NarrativeTagEventListenerComponent(ActorComponent):  [NarrativeCore/NarrativeTagEventListenerComponent.h]
+  // Add this component to any actor that needs to respond to dialogue tag events.
+  // 
+  // Set EventTag to the tag key you want to listen for (e.g. "DropCube").
+  // Leave EventTag as None to receive ALL tags from any runner in the world.
+  // 
+  // Bind the OnTagTriggered event in Blueprint to respond.
+  // 
+  // Spawn-order safe: binds immediately to existing runners and re-scans on
+  // the next tick so actors in the same frame are always caught regardless of
+  // BeginPlay order.
+  P event_tag: (Name):  [Read-Write] The tag key this component listens for (e.g. "DropCube", "UnlockGate"). Leave as None to receive every tag from every runner — useful for debug actors or catch-all event routers.
+  P on_tag_triggered: (DialogueTagTriggeredSignature):  [Read-Write] Fires when a matching tag is received. Bind this in Blueprint.
+
+### class NarrativeTriggerComponent(BoxComponent):  [NarrativeCore/NarrativeTriggerComponent.h]
+  // A trigger volume that can modify quest states or start dialogues when overlapped.
+  // Can be added manually to actors in the level or generated by the Quest Spatial Editor.
+  P quest_id: (Name):  [Read-Write] The ID of the quest to update (e.g. "FindRing")
+  P quest_state: (Name):  [Read-Write] The action to take. Keywords: "Start", "Complete", "Fail", "Abandon". Any other value will be treated as a Stage/Objective update if your subsystem supports it.
+  P dialogue_to_start: (ConversationAsset):  [Read-Write] Assign a Conversation Asset to start when a player enters this trigger volume.
+  P trigger_once: (bool):  [Read-Write] If true, this trigger disables itself after successfully firing once
+  P player_only: (bool):  [Read-Write] If true, only the local player pawn can activate this. False allows any actor.
+
+### class NarrativeVariableRegistry(DataAsset):  [NarrativeCore/NarrativeVariableRegistry.h]
+  // UNarrativeVariableRegistry
+  // 
+  // A project-wide asset that lists all named variables and quest IDs used in
+  // dialogue and quest authoring. Create one Global registry and as many Local
+  // registries as needed (per-chapter, per-NPC, etc.).
+  // 
+  // The Dialogue Crafter reads from assigned registries for autocomplete and
+  // validation. NarrativeStateSubsystem seeds defaults from all loaded
+  // registries at game start.
+  P registry_name: (str):  [Read-Only] Friendly name for this registry shown in the Dialogue Crafter picker. Use descriptive names like "Global", "Act1", "VillagerQuests".
+  P is_global: (bool):  [Read-Only] Mark this registry as the global fallback. Variables not found in a locally-assigned registry are looked up here. Only one registry should be marked global per project.
+  P variables: (Array[NB_VariableEntry]):  [Read-Only] ── Variables ─────────────────────────────────────────────────────────────
+  P speakers: (Array[NB_SpeakerEntry]):  [Read-Only] ── Speakers ─────────────────────────────────────────────────────────────
+  P quests: (Array[NB_QuestEntry]):  [Read-Only] ── Quests ────────────────────────────────────────────────────────────────
+
+### class NarrativeBridgeQuickStart(Actor):  [NarrativeCore/NBTestBootStrap.h]
+  // Quick Start actor for NarrativeBridge.
+  // 
+  // Drop this into any level and press Play to verify your dialogue system works.
+  // - If a Conversation Asset is assigned, it plays that.
+  // - If no asset is assigned, it creates a built-in demo conversation.
+  // - Automatically starts the conversation on BeginPlay.
+  // 
+  // Find it in the Place Actors panel under "Narrative".
+  P conversation: (ConversationAsset):  [Read-Write] Assign a Conversation Asset to play. Leave empty for a built-in demo conversation.
+  P auto_start: (bool):  [Read-Write] If true, the conversation starts automatically when the level begins.
+  P dialogue_runner: (DialogueRunnerComponent):  [Read-Only] The dialogue runner component on this actor.
+  F start_conversation(self) -> None  // Start (or restart) the conversation. Call from Blueprint or C++.
+
+### class QuestAsset(DataAsset):  [NarrativeCore/QuestAsset.h]
+  // Quest Asset
+  P quest_id: (Name):  [Read-Only] Unique quest identifier (matches QuestStart/QuestComplete tag values in dialogue).
+  P display_name: (Text):  [Read-Only] Human-readable quest name (e.g. "The Lost Ring").
+  P description: (Text):  [Read-Only] Quest journal description.
+  P quest_giver: (Name):  [Read-Only] The NPC who gives this quest (links to GameContext characters).
+  P objectives: (Array[NB_QuestObjective]):  [Read-Only] Ordered list of objectives.
+
+### class BarkSetFactory(Factory):  [NarrativeDialogueEditor/BarkSetFactory.h]
+  // Bark Set Factory
+
+### class ConversationAssetFactory(Factory):  [NarrativeDialogueEditor/ConversationAssetFactory.h]
+  // Conversation Asset Factory
+
+### class CSVImporterFactory(Factory):  [NarrativeDialogueEditor/CSVImporterFactory.h]
+  // Imports simple CSV dialogue files into UConversationAsset assets.
+  // Expected CSV columns: PageId,Speaker,Text,Tags
+  // Tags are semicolon-delimited key=value pairs, e.g.  Position=Top;HAlign=Center
+
+### class InkImporterFactory(Factory):  [NarrativeDialogueEditor/InkImporterFactory.h]
+  // Ink Importer Factory
+
+### class JSONImporterFactory(Factory):  [NarrativeDialogueEditor/JSONImporterFactory.h]
+  // Imports JSON dialogue files into UConversationAsset.
+  // Expected JSON format:
+  // {
+  //   "pages": [
+  //     {
+  //        "PageId": "Start",
+  //        "Lines": [ { "Speaker":"Name", "Text":"...", "Tags": { "Key":"Val" } }, ... ],
+  //        "Choices": [ { "Text":"Option", "Tags":{...} }, ... ],
+  //        "Tags": { ... }
+
+### class NarrativeGameContextFactory(Factory):  [NarrativeDialogueEditor/NarrativeGameContextFactory.h]
+  // Narrative Game Context Factory
+
+### class NarrativeVariableRegistryFactory(Factory):  [NarrativeDialogueEditor/NarrativeVariableRegistryFactory.h]
+  // Narrative Variable Registry Factory
+
+### class QuestAssetFactory(Factory):  [NarrativeDialogueEditor/QuestAssetFactory.h]
+  // Quest Asset Factory
+
+### class YarnImporterFactory(Factory):  [NarrativeDialogueEditor/YarnImporterFactory.h]
+  // Yarn Importer Factory

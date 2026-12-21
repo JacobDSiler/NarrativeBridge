@@ -1,0 +1,147 @@
+# NarrativeBridge - recovered source manifest
+
+Recovered from the EoECleaned - 5.2 build caches (last full build about 27 Oct 2026).
+142 files. Headers marked [UObject] were processed by Unreal Header Tool, so they declare reflected types.
+
+- NarrativeBridge.uplugin
+- Source/NarrativeCore/NarrativeCore.Build.cs
+- Source/NarrativeCore/Private/BarkBubbleComponent.cpp
+- Source/NarrativeCore/Private/BarkComponent.cpp
+- Source/NarrativeCore/Private/DialoguePlayerController.cpp
+- Source/NarrativeCore/Private/DialogueRunnerComponent.cpp
+- Source/NarrativeCore/Private/DialogueUIManager.cpp
+- Source/NarrativeCore/Private/NBTestBootStrap.cpp
+- Source/NarrativeCore/Private/NarrativeActions.cpp
+- Source/NarrativeCore/Private/NarrativeBridgeSettings.cpp
+- Source/NarrativeCore/Private/NarrativeCinematicsComponent.cpp
+- Source/NarrativeCore/Private/NarrativeContextMerger.cpp
+- Source/NarrativeCore/Private/NarrativeCore.cpp
+- Source/NarrativeCore/Private/NarrativeDebugCommands.cpp
+- Source/NarrativeCore/Private/NarrativeDebugHUDComponent.cpp
+- Source/NarrativeCore/Private/NarrativeGameContext.cpp
+- Source/NarrativeCore/Private/NarrativeInspectCamera.cpp
+- Source/NarrativeCore/Private/NarrativeLevelTransition.cpp
+- Source/NarrativeCore/Private/NarrativePreviewQuestStore.cpp
+- Source/NarrativeCore/Private/NarrativeQuestSubsystem.cpp
+- Source/NarrativeCore/Private/NarrativeRegistrySeeder.cpp
+- Source/NarrativeCore/Private/NarrativeReplicator.cpp
+- Source/NarrativeCore/Private/NarrativeShotCamera.cpp
+- Source/NarrativeCore/Private/NarrativeStateSubsystem.cpp
+- Source/NarrativeCore/Private/NarrativeTagEventListenerComponent.cpp
+- Source/NarrativeCore/Private/NarrativeTriggerComponent.cpp
+- Source/NarrativeCore/Private/SDialogueMenu.cpp
+- Source/NarrativeCore/Public/BarkBubbleComponent.h  [UObject]
+- Source/NarrativeCore/Public/BarkComponent.h  [UObject]
+- Source/NarrativeCore/Public/BarkSet.h  [UObject]
+- Source/NarrativeCore/Public/DialoguePlayerController.h  [UObject]
+- Source/NarrativeCore/Public/DialogueRunnerComponent.h  [UObject]
+- Source/NarrativeCore/Public/DialogueStyle.h  [UObject]
+- Source/NarrativeCore/Public/DialogueUIManager.h  [UObject]
+- Source/NarrativeCore/Public/NBTestBootStrap.h  [UObject]
+- Source/NarrativeCore/Public/NarrativeActions.h  [UObject]
+- Source/NarrativeCore/Public/NarrativeBridge.h
+- Source/NarrativeCore/Public/NarrativeBridgeSettings.h  [UObject]
+- Source/NarrativeCore/Public/NarrativeCinematicsComponent.h  [UObject]
+- Source/NarrativeCore/Public/NarrativeContextMerger.h
+- Source/NarrativeCore/Public/NarrativeDebugHUDComponent.h  [UObject]
+- Source/NarrativeCore/Public/NarrativeEventSubsystem.h  [UObject]
+- Source/NarrativeCore/Public/NarrativeGameContext.h  [UObject]
+- Source/NarrativeCore/Public/NarrativeInspectCamera.h  [UObject]
+- Source/NarrativeCore/Public/NarrativeLevelTransition.h  [UObject]
+- Source/NarrativeCore/Public/NarrativePreviewQuestStore.h  [UObject]
+- Source/NarrativeCore/Public/NarrativeQuestSubsystem.h  [UObject]
+- Source/NarrativeCore/Public/NarrativeReplicator.h  [UObject]
+- Source/NarrativeCore/Public/NarrativeSaveGame.h  [UObject]
+- Source/NarrativeCore/Public/NarrativeShotCamera.h  [UObject]
+- Source/NarrativeCore/Public/NarrativeStateSubsystem.h  [UObject]
+- Source/NarrativeCore/Public/NarrativeTagEventListenerComponent.h  [UObject]
+- Source/NarrativeCore/Public/NarrativeTriggerComponent.h  [UObject]
+- Source/NarrativeCore/Public/NarrativeVariableRegistry.h  [UObject]
+- Source/NarrativeCore/Public/QuestAsset.h  [UObject]
+- Source/NarrativeCore/Public/SDialogueMenu.h
+- Source/NarrativeDialogueEditor/NarrativeDialogueEditor.Build.cs
+- Source/NarrativeDialogueEditor/Private/BarkSetAssetActions.cpp
+- Source/NarrativeDialogueEditor/Private/BarkSetEditor.cpp
+- Source/NarrativeDialogueEditor/Private/CSVImporterFactory.cpp
+- Source/NarrativeDialogueEditor/Private/ConversationAssetEditor.cpp
+- Source/NarrativeDialogueEditor/Private/ConversationAssetTypeActions.cpp
+- Source/NarrativeDialogueEditor/Private/ConversationGraph.cpp
+- Source/NarrativeDialogueEditor/Private/ConversationGraphGlobals.cpp
+- Source/NarrativeDialogueEditor/Private/ConversationGraphNode.cpp
+- Source/NarrativeDialogueEditor/Private/ConversationGraphNodeFactory.cpp
+- Source/NarrativeDialogueEditor/Private/ConversationGraphSchema.cpp
+- Source/NarrativeDialogueEditor/Private/InkImporterFactory.cpp
+- Source/NarrativeDialogueEditor/Private/JSONImporterFactory.cpp
+- Source/NarrativeDialogueEditor/Private/NarrativeBridgeAssetCategory.cpp
+- Source/NarrativeDialogueEditor/Private/NarrativeDialogueEditor.cpp
+- Source/NarrativeDialogueEditor/Private/NarrativeDirector.cpp
+- Source/NarrativeDialogueEditor/Private/NarrativeGameContextAssetActions.cpp
+- Source/NarrativeDialogueEditor/Private/NarrativeGameContextEditor.cpp
+- Source/NarrativeDialogueEditor/Private/NarrativeGameContextWidget.cpp
+- Source/NarrativeDialogueEditor/Private/NarrativeLocalizationManager.cpp
+- Source/NarrativeDialogueEditor/Private/NarrativeRegistryEditor.cpp
+- Source/NarrativeDialogueEditor/Private/NarrativeRegistryEditorWidget.cpp
+- Source/NarrativeDialogueEditor/Private/NarrativeSidecarUtils.cpp
+- Source/NarrativeDialogueEditor/Private/NarrativeTTSManager.cpp
+- Source/NarrativeDialogueEditor/Private/NarrativeVariableRegistryAssetActions.cpp
+- Source/NarrativeDialogueEditor/Private/NarrativeVariableRegistryFactory.cpp
+- Source/NarrativeDialogueEditor/Private/QuestAssetActions.cpp
+- Source/NarrativeDialogueEditor/Private/QuestEditor.cpp
+- Source/NarrativeDialogueEditor/Private/SBarkAIWidget.cpp
+- Source/NarrativeDialogueEditor/Private/SBarkCrafterWidget.cpp
+- Source/NarrativeDialogueEditor/Private/SBarkPreviewWidget.cpp
+- Source/NarrativeDialogueEditor/Private/SConversationAIWidget.cpp
+- Source/NarrativeDialogueEditor/Private/SConversationChoiceRow.cpp
+- Source/NarrativeDialogueEditor/Private/SConversationCrafterWidget.cpp
+- Source/NarrativeDialogueEditor/Private/SConversationGraphNode.cpp
+- Source/NarrativeDialogueEditor/Private/SConversationGraphPin.cpp
+- Source/NarrativeDialogueEditor/Private/SNarrativeSkeletonDialog.cpp
+- Source/NarrativeDialogueEditor/Private/SQuestAIWidget.cpp
+- Source/NarrativeDialogueEditor/Private/SQuestCrafterWidget.cpp
+- Source/NarrativeDialogueEditor/Private/SQuestPreviewWidget.cpp
+- Source/NarrativeDialogueEditor/Private/YarnImporterFactory.cpp
+- Source/NarrativeDialogueEditor/Public/BarkSetAssetActions.h
+- Source/NarrativeDialogueEditor/Public/BarkSetEditor.h
+- Source/NarrativeDialogueEditor/Public/BarkSetFactory.h  [UObject]
+- Source/NarrativeDialogueEditor/Public/CSVImporterFactory.h  [UObject]
+- Source/NarrativeDialogueEditor/Public/ConversationAssetEditor.h
+- Source/NarrativeDialogueEditor/Public/ConversationAssetFactory.h  [UObject]
+- Source/NarrativeDialogueEditor/Public/ConversationAssetTypeActions.h
+- Source/NarrativeDialogueEditor/Public/ConversationGraph.h  [UObject]
+- Source/NarrativeDialogueEditor/Public/ConversationGraphGlobals.h
+- Source/NarrativeDialogueEditor/Public/ConversationGraphNode.h  [UObject]
+- Source/NarrativeDialogueEditor/Public/ConversationGraphNodeFactory.h
+- Source/NarrativeDialogueEditor/Public/ConversationGraphSchema.h  [UObject]
+- Source/NarrativeDialogueEditor/Public/InkImporterFactory.h  [UObject]
+- Source/NarrativeDialogueEditor/Public/JSONImporterFactory.h  [UObject]
+- Source/NarrativeDialogueEditor/Public/NarrativeBridgeAssetCategory.h
+- Source/NarrativeDialogueEditor/Public/NarrativeDirector.h
+- Source/NarrativeDialogueEditor/Public/NarrativeEditorTabBuilder.h
+- Source/NarrativeDialogueEditor/Public/NarrativeGameContextAssetActions.h
+- Source/NarrativeDialogueEditor/Public/NarrativeGameContextEditor.h
+- Source/NarrativeDialogueEditor/Public/NarrativeGameContextFactory.h  [UObject]
+- Source/NarrativeDialogueEditor/Public/NarrativeGameContextWidget.h  [UObject]
+- Source/NarrativeDialogueEditor/Public/NarrativeLocalizationManager.h
+- Source/NarrativeDialogueEditor/Public/NarrativeRegistryEditor.h
+- Source/NarrativeDialogueEditor/Public/NarrativeRegistryEditorWidget.h  [UObject]
+- Source/NarrativeDialogueEditor/Public/NarrativeSidecarUtils.h
+- Source/NarrativeDialogueEditor/Public/NarrativeTTSManager.h
+- Source/NarrativeDialogueEditor/Public/NarrativeTTSSettings.h  [UObject]
+- Source/NarrativeDialogueEditor/Public/NarrativeVariableRegistryAssetActions.h
+- Source/NarrativeDialogueEditor/Public/NarrativeVariableRegistryFactory.h  [UObject]
+- Source/NarrativeDialogueEditor/Public/QuestAssetActions.h
+- Source/NarrativeDialogueEditor/Public/QuestAssetFactory.h  [UObject]
+- Source/NarrativeDialogueEditor/Public/QuestEditor.h
+- Source/NarrativeDialogueEditor/Public/SBarkAIWidget.h
+- Source/NarrativeDialogueEditor/Public/SBarkCrafterWidget.h
+- Source/NarrativeDialogueEditor/Public/SBarkPreviewWidget.h
+- Source/NarrativeDialogueEditor/Public/SConversationAIWidget.h
+- Source/NarrativeDialogueEditor/Public/SConversationChoiceRow.h
+- Source/NarrativeDialogueEditor/Public/SConversationCrafterWidget.h
+- Source/NarrativeDialogueEditor/Public/SConversationGraphNode.h
+- Source/NarrativeDialogueEditor/Public/SConversationGraphPin.h
+- Source/NarrativeDialogueEditor/Public/SNarrativeSkeletonDialog.h
+- Source/NarrativeDialogueEditor/Public/SQuestAIWidget.h
+- Source/NarrativeDialogueEditor/Public/SQuestCrafterWidget.h
+- Source/NarrativeDialogueEditor/Public/SQuestPreviewWidget.h
+- Source/NarrativeDialogueEditor/Public/YarnImporterFactory.h  [UObject]

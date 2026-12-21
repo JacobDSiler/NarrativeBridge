@@ -1,0 +1,45 @@
+{
+    "FileVersion": 3,
+    "Version": 1,
+    "VersionName": "1.0.0",
+    "FriendlyName": "Narrative Bridge",
+    "Description": "A complete dialogue, bark, and quest authoring system for Unreal Engine. Features a visual conversation editor with branching pages, speaker portraits with per-line expressions, AI-powered dialogue and quest generation, text-to-speech with Google Cloud, OpenAI, and ElevenLabs, a variable registry with speaker management, AI-assisted localization, and importers for Yarn, Ink, CSV, and JSON formats. Works in both 3D and Paper2D projects.",
+    "Category": "Narrative",
+    "CreatedBy": "Jacob Siler",
+    "CreatedByURL": "https://jacobsiler.com",
+    "DocsURL": "https://jacobsiler.com/narrativebridge/docs",
+    "SupportURL": "https://jacobsiler.com/narrativebridge/support",
+    "EngineVersion": "5.2",
+    "EnabledByDefault": false,
+    "CanContainContent": true,
+    "IsBetaVersion": false,
+    "IsExperimentalVersion": false,
+    "Installed": false,
+    "Modules": [
+        {
+            "Name": "NarrativeCore",
+            "Type": "Runtime",
+            "LoadingPhase": "Default",
+            "PlatformAllowList": [
+                "Win64",
+                "Mac",
+                "Linux",
+                "Android",
+                "IOS"
+            ]
+        },
+        {
+            "Name": "NarrativeDialogueEditor",
+            "Type": "Editor",
+            "LoadingPhase": "Default",
+            "PlatformAllowList": [
+                "Win64",
+                "Mac",
+                "Linux"
+            ],
+            "AdditionalDependencies": [
+                "NarrativeCore"
+            ]
+        }
+    ]
+}
