@@ -40,3 +40,9 @@ See `recovered/api-reference/NarrativeBridge_FileManifest.md` for the full list.
 
 - After a `do`-driven choice, the choice menu may stay on screen while the actions run.
 - Property defaults in the rewritten classes are estimates where the record gave none.
+
+## 2026-12-22: runtime-only build
+
+`NarrativeBridge.uplugin` lists only `NarrativeCore` for now so the runtime module can be
+compiled and verified against EoE (UE 5.2, MSVC 14.36.32532) on its own. Add the
+`NarrativeDialogueEditor` module entry back once the editor module is reconciled.
