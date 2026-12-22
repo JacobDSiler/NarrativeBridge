@@ -6,6 +6,7 @@
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Kismet/GameplayStatics.h"
+#include "Sound/SoundBase.h"
 #include "Camera/PlayerCameraManager.h"
 #include "EngineUtils.h"
 #include "TimerManager.h"

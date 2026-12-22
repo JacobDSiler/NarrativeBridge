@@ -23,10 +23,10 @@ public:
 	int32 SaveVersion = 1;
 
 	UPROPERTY()
-	FNB_Facts Facts;
+	FNB_Facts SavedFacts;
 
 	UPROPERTY()
-	FGameplayTagContainer Tags;
+	FGameplayTagContainer SavedTags;
 
 	/** Quest lifecycle states, keyed by quest id. */
 	UPROPERTY()

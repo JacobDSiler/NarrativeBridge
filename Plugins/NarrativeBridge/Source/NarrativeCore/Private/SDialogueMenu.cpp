@@ -665,7 +665,7 @@ void SDialogueMenu::RebuildChoices()
     const float Spacing = S ? S->ChoiceSpacing : 4.f;
     const FLinearColor Normal    = S ? S->ChoiceTextColor : FLinearColor(0.85f, 0.85f, 0.85f, 1.f);
     const FLinearColor Highlight = S ? S->ChoiceHighlightColor : FLinearColor(1.f, 0.95f, 0.5f, 1.f);
-    const FString Cursor = S ? S->ChoiceCursorPrefix : TEXT("> ");
+    const FString CursorPrefix = S ? S->ChoiceCursorPrefix : TEXT("> ");
 
     for (int32 i = 0; i < ChoiceTexts.Num(); ++i)
     {
@@ -673,7 +673,7 @@ void SDialogueMenu::RebuildChoices()
 
         // Pad the non-highlighted rows by the cursor's width so the list does not
         // shift horizontally as the selection moves.
-        const FString Label = (bHighlighted ? Cursor : FString::ChrN(Cursor.Len(), TEXT(' ')))
+        const FString Label = (bHighlighted ? CursorPrefix : FString::ChrN(CursorPrefix.Len(), TEXT(' ')))
             + ChoiceTexts[i].ToString();
 
         ChoicesBoxWidget->AddSlot().AutoHeight().Padding(FMargin(0, 0, 0, Spacing))

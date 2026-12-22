@@ -222,8 +222,8 @@ bool UNarrativeStateSubsystem::SaveState(const FString& SlotName, int32 UserInde
         return false;
     }
 
-    Save->Facts = Facts;
-    Save->Tags = Tags;
+    Save->SavedFacts = Facts;
+    Save->SavedTags = Tags;
     if (const UGameInstance* GI = GetGameInstance())
     {
         if (const UNarrativeQuestSubsystem* Quests = GI->GetSubsystem<UNarrativeQuestSubsystem>())
@@ -254,8 +254,8 @@ bool UNarrativeStateSubsystem::LoadState(const FString& SlotName, int32 UserInde
         return false;
     }
 
-    Facts = Save->Facts;
-    Tags = Save->Tags;
+    Facts = Save->SavedFacts;
+    Tags = Save->SavedTags;
     if (const UGameInstance* GI = GetGameInstance())
     {
         if (UNarrativeQuestSubsystem* Quests = GI->GetSubsystem<UNarrativeQuestSubsystem>())
