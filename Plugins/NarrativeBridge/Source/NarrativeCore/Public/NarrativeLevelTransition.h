@@ -85,7 +85,7 @@ public:
 
 	/** Travel directly (no gate, no fade). Handy from Blueprints / Sequencer event tracks. */
 	UFUNCTION(BlueprintCallable, Category = "Narrative|Transition", meta = (WorldContext = "WorldContextObject"))
-	static void TravelToLevel(const UObject* WorldContextObject, TSoftObjectPtr<UWorld> TargetLevel, FName SpawnTag);
+	static void TravelToLevel(const UObject* WorldContextObject, TSoftObjectPtr<UWorld> InTargetLevel, FName SpawnTag);
 
 	/** True when enabled, a target is set and the gate (if any) passes. */
 	UFUNCTION(BlueprintPure, Category = "Transition")
